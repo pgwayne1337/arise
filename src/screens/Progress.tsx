@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { TierBadge } from '../components/Emblems'
 import { Button, Card, ErrorText, Modal, ProgressBar, SectionTitle, TrackAvatar } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { errorMessage } from '../lib/errors'
@@ -62,7 +63,7 @@ export function Progress() {
             return (
               <Card key={tr.id} className={`mb-2 ${isMain ? 'border-primary border-2' : ''}`}>
                 <div className="flex items-center gap-3">
-                  <TrackAvatar name={trackName(tr.id)} color={trackColor(tr.id)} />
+                  <TrackAvatar name={trackName(tr.id)} color={trackColor(tr.id)} image={game.assets[tr.id]} trackId={tr.id} />
                   <div className="flex-1">
                     <p className="font-display font-bold">{trackName(tr.id)}</p>
                     <p className="text-xs text-muted">{trackSubtitle(tr.id)}</p>
@@ -78,6 +79,11 @@ export function Progress() {
                   <span className="text-muted">{theme.tierNames[lvl.tier]}</span>
                 </div>
                 <div className="mt-1"><ProgressBar value={lvl.progress} color={trackColor(tr.id)} /></div>
+                {tiers.length > 0 && (
+                  <div className="flex gap-1.5 mt-3">
+                    {tiers.map((x) => <TierBadge key={x.tier_code} tier={x.tier_code} earned={x.rank_order <= currentOrder} size={30} />)}
+                  </div>
+                )}
                 {nextTier ? (
                   <div className="mt-3 p-3 rounded-lg bg-bg">
                     <p className="text-xs uppercase text-muted">{t('boss_gate')} · {theme.tierNames[nextTier.tier_code]}</p>

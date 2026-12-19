@@ -15,7 +15,7 @@ export interface Profile {
   daily_kcal_target: number | null
 }
 
-export interface Segment { label: string; seconds: number; kind: 'warmup' | 'work' | 'rest' | 'cooldown' }
+export interface Segment { label: string; seconds: number; kind: 'warmup' | 'work' | 'rest' | 'cooldown'; exercises?: string[] }
 
 export interface Quest {
   id: string
@@ -70,3 +70,9 @@ export interface AppConfig {
 export interface CalorieLog { id: string; user_id: string; date: string; label: string; kcal: number; source: string; order_id: string | null }
 export interface CalorieFavorite { id: string; user_id: string; label: string; kcal: number }
 export interface HealthMetric { user_id: string; date: string; weight_kg: number | null; body_fat_pct: number | null; steps: number | null; active_kcal: number | null }
+
+export interface Exercise {
+  id: string; name: string; steps: string[]; mistake: string; easier: string | null
+  image_urls: string[]; custom_image_url: string | null; video_url: string | null
+}
+export interface ThemeAsset { theme_id: string; asset_key: string; url: string }

@@ -66,7 +66,7 @@ export function Home() {
       <Card>
         {mainId && lvl ? (
           <div className="flex gap-4 items-center">
-            <TrackAvatar name={trackName(mainId)} color={trackColor(mainId)} size={64} />
+            <TrackAvatar name={trackName(mainId)} color={trackColor(mainId)} size={64} image={game.assets[mainId]} trackId={mainId} />
             <div className="flex-1">
               <p className="font-display text-xl font-bold">{trackName(mainId)}</p>
               <p className="text-sm text-muted">Level {lvl.level} · {theme.tierNames[lvl.tier]}</p>
@@ -76,6 +76,7 @@ export function Home() {
           </div>
         ) : (
           <div>
+            {game.assets.base && <img src={game.assets.base} alt={skinLabel} className="w-20 h-20 object-contain mb-2" />}
             <p className="font-display text-lg font-bold">{skinLabel} wartet auf dich</p>
             <p className="text-sm text-muted mb-3">Wähle im Tab {t('tab_progress')} deinen Hauptfokus.</p>
             <Link to="/progress"><Button>Hauptfokus wählen</Button></Link>

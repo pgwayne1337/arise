@@ -19,6 +19,7 @@ interface GameCtx {
   dailies: DailyQuest[]
   activeOrders: Order[]
   inventory: Record<string, number>
+  assets: Record<string, string>
   lastSync: SyncResult | null
   clearSync: () => void
   refresh: () => Promise<void>
@@ -30,7 +31,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const { profile } = useAuth()
   const [state, setState] = useState<Omit<GameCtx, 'refresh' | 'clearSync'>>({
     ready: false, config: null, tracks: [], tiers: [], progress: [], balance: 0, streak: 0,
-    week: [], today: null, dailies: [], activeOrders: [], inventory: {}, lastSync: null,
+    week: [], today: null, dailies: [], activeOrders: [], inventory: {}, assets: {}, lastSync: null,
   })
 
   const load = useCallback(async (withSync: boolean) => {
@@ -42,7 +43,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
     }
     const uid = profile.id
     const since = new Date(Date.now() - 14 * 86400000).toISOString().slice(0, 10)
-    const [cfg, tracks, tiers, prog, bal, streak, week, dailies, orders, inv] = await Promise.all([
+    const [cfg, tracks, tiers, prog, bal, streak, week, dailies, orders, inv, assets] = await Promise.all([
       supabase.from('app_config').select('*').single(),
       supabase.from('tracks').select('*').order('sort_order'),
       supabase.from('track_tiers').select('*').order('rank_order'),
@@ -53,6 +54,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       supabase.from('daily_quests').select('*').eq('active', true),
       supabase.from('orders').select('*').eq('user_id', uid).in('status', ['ordered', 'planned', 'cooking']).order('created_at', { ascending: false }),
       supabase.from('inventory').select('*').eq('user_id', uid),
+      supabase.from('theme_assets').select('*').eq('theme_id', profile.active_theme_id),
     ])
     const weekRows = (week.data ?? []) as DailyStatus[]
     setState((s) => ({
@@ -68,6 +70,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       dailies: (dailies.data ?? []) as DailyQuest[],
       activeOrders: (orders.data ?? []) as Order[],
       inventory: Object.fromEntries(((inv.data ?? []) as { item_key: string; quantity: number }[]).map((r) => [r.item_key, r.quantity])),
+      assets: Object.fromEntries(((assets.data ?? []) as { asset_key: string; url: string }[]).map((a) => [a.asset_key, a.url])),
       lastSync: sync && (sync.freezes_used > 0 || sync.streak_lost) ? sync : s.lastSync,
     }))
   }, [profile])

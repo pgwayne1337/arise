@@ -8,10 +8,11 @@ import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
 import { supabase } from '../lib/supabase'
 import type { Order, OrderStatus, Profile, ShopItem } from '../lib/types'
+import { ExerciseAdmin, FilePick, ThemeImages, uploadImage } from './Media'
 
 const STATUS_LABEL: Record<OrderStatus, string> = { ordered: 'Bestellt', planned: 'Eingeplant', cooking: 'Kocht', completed: 'Fertig', cancelled: 'Storniert' }
 const NEXT: Partial<Record<OrderStatus, OrderStatus>> = { ordered: 'planned', planned: 'cooking', cooking: 'completed' }
-const TABS = ['Bestellungen', 'Shop', 'Spielerin', 'Quest senden'] as const
+const TABS = ['Bestellungen', 'Shop', 'Spielerin', 'Quest senden', 'Bilder', 'Übungen'] as const
 
 export function Admin() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Bestellungen')
@@ -37,6 +38,8 @@ export function Admin() {
       {tab === 'Shop' && <ShopAdmin />}
       {tab === 'Spielerin' && player && <PlayerAdmin player={player} onSaved={setPlayer} />}
       {tab === 'Quest senden' && player && <AdhocQuest player={player} />}
+      {tab === 'Bilder' && <ThemeImages />}
+      {tab === 'Übungen' && <ExerciseAdmin />}
     </div>
   )
 }
@@ -153,7 +156,14 @@ function ShopAdmin() {
               <Field label="Kochzeit (Min.)"><input className={inputClass} inputMode="numeric" value={form.prep_time_min} onChange={set('prep_time_min')} /></Field>
             </div>
             <Field label="Zutaten"><input className={inputClass} value={form.ingredients} onChange={set('ingredients')} /></Field>
-            <Field label="Bild-URL (optional)"><input className={inputClass} value={form.image_url} onChange={set('image_url')} /></Field>
+            <Field label="Foto (optional)">
+              <div className="flex items-center gap-3">
+                {form.image_url && <img src={form.image_url} alt="" className="w-16 h-16 object-cover rounded" />}
+                <FilePick label={form.image_url ? 'Foto ersetzen' : 'Foto hochladen'} onFile={async (file) => {
+                  try { setForm({ ...form, image_url: await uploadImage('shop/item', file) }) } catch (e) { setError(errorMessage(e)) }
+                }} />
+              </div>
+            </Field>
           </>
         )}
         <Field label={`Fester Preis (leer = automatisch${auto != null ? `: ${auto} P` : ''})`}>

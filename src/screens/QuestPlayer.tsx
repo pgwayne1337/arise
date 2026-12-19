@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
+import { ExerciseGuide } from '../components/ExerciseGuide'
 import { RewardModal, type Reward } from '../components/RewardModal'
 import { Button, Card, ErrorText, Modal } from '../components/ui'
 import { formatDuration } from '../lib/date'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
 import { supabase } from '../lib/supabase'
-import type { Quest } from '../lib/types'
+import type { Exercise, Quest, Segment } from '../lib/types'
 import { useTheme } from '../theme/ThemeProvider'
 
 const KIND_LABEL = { warmup: 'Aufwärmen', work: 'Belastung', rest: 'Pause', cooldown: 'Cool-down' }
@@ -41,14 +42,26 @@ export function QuestPlayer() {
   const [reward, setReward] = useState<Reward | null>(null)
   const [error, setError] = useState('')
   const [confirmExit, setConfirmExit] = useState(false)
+  const [exercises, setExercises] = useState<Record<string, Exercise>>({})
+  const [guide, setGuide] = useState<Exercise[] | null>(null)
   const endAt = useRef(0)
   const startedAt = useRef(0)
   const lastBeep = useRef(-1)
   const wakeLock = useRef<WakeLockSentinel | null>(null)
 
   useEffect(() => {
-    supabase.from('quests').select('*').eq('id', id).single().then(({ data }) => setQuest(data as Quest))
+    supabase.from('quests').select('*').eq('id', id).single().then(async ({ data }) => {
+      const q = data as Quest
+      setQuest(q)
+      const ids = [...new Set((q?.segments_json ?? []).flatMap((sg) => sg.exercises ?? []))]
+      if (ids.length) {
+        const { data: ex } = await supabase.from('exercises').select('*').in('id', ids)
+        setExercises(Object.fromEntries(((ex ?? []) as Exercise[]).map((e) => [e.id, e])))
+      }
+    })
   }, [id])
+
+  const guideFor = (sg: Segment | undefined) => (sg?.exercises ?? []).map((x) => exercises[x]).filter(Boolean)
 
   const segments = useMemo(() => quest?.segments_json ?? [], [quest])
   const seg = index >= 0 ? segments[index] : undefined
@@ -126,12 +139,18 @@ export function QuestPlayer() {
         <Card className="mt-4 max-h-[45vh] overflow-y-auto">
           {segments.map((s, i) => (
             <div key={i} className="flex justify-between py-1 text-sm border-b border-line last:border-0">
-              <span className={s.kind === 'rest' ? 'text-muted' : ''}>{s.label}</span>
+              {guideFor(s).length > 0 ? (
+                <button className="text-left underline decoration-dotted" onClick={() => setGuide(guideFor(s))}>{s.label}</button>
+              ) : (
+                <span className={s.kind === 'rest' ? 'text-muted' : ''}>{s.label}</span>
+              )}
               <span className="tabular text-muted">{formatDuration(s.seconds)}</span>
             </div>
           ))}
         </Card>
+        <p className="text-xs text-muted mt-2">Unterstrichene Übungen antippen für die Anleitung.</p>
         <Button className="w-full mt-4 py-4 text-lg" onClick={start}>{t('quest_start')}</Button>
+        {guide && <ExerciseGuide exercises={guide} onClose={() => setGuide(null)} />}
       </div>
     )
   }
@@ -161,8 +180,15 @@ export function QuestPlayer() {
           <div className="flex-1 flex flex-col items-center justify-center text-center">
             <p className={`uppercase tracking-widest text-sm font-bold ${seg.kind === 'work' ? 'text-primary' : 'text-muted'}`}>{KIND_LABEL[seg.kind]}</p>
             <p className="font-display text-3xl font-black mt-2 px-2">{seg.label}</p>
+            {guideFor(seg).length > 0 && (
+              <button className="mt-3 text-primary font-semibold underline" onClick={() => setGuide(guideFor(seg))}>Anleitung</button>
+            )}
             <p className="font-mono text-8xl font-bold mt-6 tabular">{formatDuration(remaining)}</p>
-            {next && <p className="text-muted mt-6">Danach: {next.label}</p>}
+            {next && (
+              <p className="text-muted mt-6">
+                Danach: {guideFor(next).length > 0 ? <button className="underline decoration-dotted" onClick={() => setGuide(guideFor(next))}>{next.label}</button> : next.label}
+              </p>
+            )}
             <div className="flex gap-3 mt-8">
               <Button variant="ghost" onClick={() => goTo(Math.max(0, index - 1))}>Zurück</Button>
               <Button onClick={togglePause} className="px-8">{paused ? 'Weiter' : 'Pause'}</Button>
@@ -180,6 +206,7 @@ export function QuestPlayer() {
         </div>
       </Modal>
       <RewardModal reward={reward} onClose={() => nav('/')} />
+      {guide && <ExerciseGuide exercises={guide} onClose={() => setGuide(null)} />}
     </div>
   )
 }

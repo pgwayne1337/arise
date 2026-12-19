@@ -1,4 +1,5 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import { TypeEmblem } from './Emblems'
 
 export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
   return <div className={`bg-surface border border-line rounded-card p-4 ${className}`}>{children}</div>
@@ -42,14 +43,17 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
   )
 }
 
-export function TrackAvatar({ name, color, size = 48, hidden = false }: { name: string; color: string; size?: number; hidden?: boolean }) {
+export function TrackAvatar({ name, color, size = 48, hidden = false, image, trackId }: { name: string; color: string; size?: number; hidden?: boolean; image?: string; trackId?: string }) {
+  if (image && !hidden) {
+    return <img src={image} alt={name} className="rounded-full object-cover shrink-0 border-2" style={{ width: size, height: size, borderColor: color }} />
+  }
   return (
     <div
       className="rounded-full flex items-center justify-center font-display font-bold text-white shrink-0"
       style={{ width: size, height: size, background: hidden ? '#94A3B8' : color, fontSize: size * 0.4, opacity: hidden ? 0.6 : 1 }}
       aria-label={hidden ? 'Unbekannt' : name}
     >
-      {hidden ? '?' : name.slice(0, 1)}
+      {hidden ? '?' : trackId ? <TypeEmblem trackId={trackId} size={size * 0.55} color="#FFFFFF" /> : name.slice(0, 1)}
     </div>
   )
 }
