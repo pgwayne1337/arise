@@ -23,9 +23,9 @@ function Shell() {
   )
 }
 
-function Plain() {
+function Plain({ wide = false }: { wide?: boolean }) {
   return (
-    <div className="mx-auto max-w-lg px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-8">
+    <div className={`mx-auto ${wide ? 'max-w-5xl' : 'max-w-lg'} px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-8`}>
       <Outlet />
     </div>
   )
@@ -57,6 +57,8 @@ function Gate() {
           <Route path="/quest/:id" element={<QuestPlayer />} />
           <Route element={<Plain />}>
             <Route path="/profile" element={<Profile />} />
+          </Route>
+          <Route element={<Plain wide />}>
             <Route path="/admin" element={isAdmin ? <Admin /> : <Navigate to="/" />} />
           </Route>
           <Route element={<Shell />}>
