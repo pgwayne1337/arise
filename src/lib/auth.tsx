@@ -7,6 +7,7 @@ interface AuthCtx {
   session: Session | null
   profile: Profile | null
   loading: boolean
+  profileError: string
   reloadProfile: () => Promise<void>
   updateProfile: (patch: Partial<Profile>) => Promise<void>
   signOut: () => Promise<void>
@@ -18,13 +19,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
+  const [profileError, setProfileError] = useState('')
 
   const loadProfile = useCallback(async (s: Session | null) => {
     if (!s) {
       setProfile(null)
       return
     }
-    const { data } = await supabase.from('profiles').select('*').eq('id', s.user.id).single()
+    const { data, error } = await supabase.from('profiles').select('*').eq('id', s.user.id).maybeSingle()
+    if (error) setProfileError(`Profil konnte nicht geladen werden: ${error.message}`)
+    else if (!data) setProfileError('Zu diesem Konto gibt es noch kein Profil in der Datenbank.')
+    else setProfileError('')
     setProfile((data as Profile) ?? null)
   }, [])
 
@@ -45,6 +50,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     session,
     profile,
     loading,
+    profileError,
     reloadProfile: () => loadProfile(session),
     updateProfile: async (patch) => {
       if (!profile) return

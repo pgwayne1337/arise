@@ -1,6 +1,7 @@
 import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { Admin } from './admin/Admin'
 import { TabBar } from './components/TabBar'
+import { Button } from './components/ui'
 import { AuthProvider, useAuth } from './lib/auth'
 import { GameProvider } from './lib/game'
 import { Body } from './screens/Body'
@@ -31,10 +32,22 @@ function Plain() {
 }
 
 function Gate() {
-  const { session, profile, loading } = useAuth()
+  const { session, profile, loading, profileError, reloadProfile, signOut } = useAuth()
   if (loading) return <div className="min-h-screen flex items-center justify-center text-muted">Lade …</div>
   if (!session) return <Login />
-  if (!profile) return <div className="min-h-screen flex items-center justify-center text-muted">Profil wird geladen …</div>
+  if (!profile) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
+        <p className={profileError ? 'text-red-600' : 'text-muted'}>{profileError || 'Profil wird geladen …'}</p>
+        {profileError && (
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={() => void reloadProfile()}>Erneut versuchen</Button>
+            <Button variant="ghost" onClick={() => void signOut()}>Abmelden</Button>
+          </div>
+        )}
+      </div>
+    )
+  }
 
   const isAdmin = profile.role === 'admin'
   return (
