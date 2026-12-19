@@ -93,3 +93,13 @@ do $$ begin
   assert (select count(*) from profiles) = 1, 'nur eigenes Profil sichtbar';
 end $$;
 reset role;
+
+-- Reset durch GM
+set test.uid = '00000000-0000-0000-0000-000000000001'; set role authenticated;
+do $$ begin
+  perform admin_reset_player('00000000-0000-0000-0000-000000000002');
+  assert not exists (select 1 from points_ledger where user_id = '00000000-0000-0000-0000-000000000002'), 'Punkte gelöscht';
+  assert not exists (select 1 from orders where user_id = '00000000-0000-0000-0000-000000000002'), 'Bestellungen gelöscht';
+  assert not exists (select 1 from player_track_progress where user_id = '00000000-0000-0000-0000-000000000002'), 'XP gelöscht';
+end $$;
+reset role;

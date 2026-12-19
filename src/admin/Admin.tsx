@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { Button, Card, ErrorText, Field, SectionTitle, inputClass } from '../components/ui'
+import { Button, Card, ErrorText, Field, Modal, SectionTitle, inputClass } from '../components/ui'
 import { autoPrice } from '../engine/pricing'
 import { useAuth } from '../lib/auth'
 import { todayLocal } from '../lib/date'
@@ -194,6 +194,7 @@ function PlayerAdmin({ player, onSaved }: { player: Profile; onSaved: (p: Profil
   const [points, setPoints] = useState('')
   const [reason, setReason] = useState('')
   const [pauseDate, setPauseDate] = useState(todayLocal())
+  const [confirmReset, setConfirmReset] = useState(false)
   const [msg, setMsg] = useState('')
   const [error, setError] = useState('')
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
@@ -226,6 +227,14 @@ function PlayerAdmin({ player, onSaved }: { player: Profile; onSaved: (p: Profil
     setMsg(`${pauseDate} als Pause markiert. Die Serie bleibt an diesem Tag erhalten.`)
   }
 
+  async function reset() {
+    setError('')
+    const { error } = await supabase.rpc('admin_reset_player', { p_user: player.id })
+    setConfirmReset(false)
+    if (error) return setError(errorMessage(error))
+    setMsg('Spielstand zurückgesetzt. Profilwerte wie Gewicht und Größe sind geblieben.')
+  }
+
   return (
     <div>
       <form onSubmit={save}>
@@ -255,8 +264,17 @@ function PlayerAdmin({ player, onSaved }: { player: Profile; onSaved: (p: Profil
         <input className={inputClass} type="date" value={pauseDate} onChange={(e) => setPauseDate(e.target.value)} />
         <Button onClick={pause}>Markieren</Button>
       </div>
+      <SectionTitle>Zurücksetzen</SectionTitle>
+      <Button variant="danger" className="w-full" onClick={() => setConfirmReset(true)}>Spielstand zurücksetzen</Button>
       {msg && <p className="text-sm text-primary mt-3">{msg}</p>}
       <ErrorText>{error}</ErrorText>
+      <Modal open={confirmReset} title="Spielstand zurücksetzen?" onClose={() => setConfirmReset(false)}>
+        <p>Löscht Punkte, XP, Orden, Serie, Bestellungen, Kalorien- und Gewichtseinträge von {player.display_name}. Das lässt sich nicht rückgängig machen.</p>
+        <div className="flex gap-2 mt-4">
+          <Button variant="ghost" className="flex-1" onClick={() => setConfirmReset(false)}>Abbrechen</Button>
+          <Button variant="danger" className="flex-1" onClick={reset}>Zurücksetzen</Button>
+        </div>
+      </Modal>
     </div>
   )
 }
