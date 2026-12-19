@@ -12,7 +12,7 @@ const TABS = [
 export function TabBar() {
   const { t } = useTheme()
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-line pb-[env(safe-area-inset-bottom)]">
+    <nav className="fixed bottom-0 inset-x-0 z-40 bg-surface border-t border-line pb-safe">
       <div className="mx-auto max-w-lg grid grid-cols-5">
         {TABS.map((tab) => (
           <NavLink

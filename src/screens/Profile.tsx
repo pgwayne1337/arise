@@ -9,7 +9,7 @@ export function Profile() {
   if (!profile) return null
   return (
     <div>
-      <Link to="/" className="text-muted">← Zurück</Link>
+      <Link to="/" className="inline-block text-muted py-2 pr-4">← Zurück</Link>
       <h1 className="font-display text-2xl font-black my-3">Einstellungen</h1>
 
       <SectionTitle>Theme</SectionTitle>

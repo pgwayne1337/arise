@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ExerciseGuide } from '../components/ExerciseGuide'
+import { ExerciseBody, ExerciseGuide } from '../components/ExerciseGuide'
 import { RewardModal, type Reward } from '../components/RewardModal'
 import { Button, Card, ErrorText, Modal } from '../components/ui'
 import { formatDuration } from '../lib/date'
@@ -126,8 +126,8 @@ export function QuestPlayer() {
 
   if (index < 0) {
     return (
-      <div className="p-4 max-w-lg mx-auto">
-        <button onClick={() => nav(-1)} className="text-muted mb-3">← Zurück</button>
+      <div className="px-4 pt-safe pb-8 max-w-lg mx-auto">
+        <button onClick={() => nav(-1)} className="text-muted mb-3 py-2 pr-4">← Zurück</button>
         <h1 className="font-display text-2xl font-black">{quest.title}</h1>
         <p className="text-muted mt-1">{quest.description}</p>
         <p className="mt-3 text-sm">{quest.est_duration_min} Min. · +{quest.base_points} {t('currency_short')} · {quest.total_xp} XP</p>
@@ -158,13 +158,18 @@ export function QuestPlayer() {
   const next = segments[index + 1]
   const elapsed = segments.slice(0, Math.max(0, index)).reduce((s, x) => s + x.seconds, 0) + (seg ? seg.seconds - remaining : 0)
 
+  const currentGuide = guideFor(seg)
+  const nextGuide = guideFor(next)
+  // In Pausen schon die nächste Übung zeigen, damit sie sich vorbereiten kann
+  const shownGuide = seg?.kind === 'rest' ? nextGuide : currentGuide
+
   return (
-    <div className="min-h-screen flex flex-col p-4 max-w-lg mx-auto">
+    <div className="min-h-screen flex flex-col px-4 pt-safe pb-safe max-w-lg mx-auto">
       <div className="flex justify-between items-center">
-        <button onClick={() => (done ? nav('/') : setConfirmExit(true))} className="text-muted">✕ Beenden</button>
+        <button onClick={() => (done ? nav('/') : setConfirmExit(true))} className="text-muted py-2 pr-4">✕ Beenden</button>
         <span className="text-sm text-muted tabular">{formatDuration(elapsed)} / {formatDuration(totalSec)}</span>
       </div>
-      <div className="h-1.5 bg-line rounded-full mt-2 overflow-hidden">
+      <div className="h-1.5 bg-line rounded-full mt-1 overflow-hidden">
         <div className="h-full bg-primary transition-all" style={{ width: `${(elapsed / totalSec) * 100}%` }} />
       </div>
 
@@ -177,19 +182,22 @@ export function QuestPlayer() {
         </div>
       ) : (
         seg && (
-          <div className="flex-1 flex flex-col items-center justify-center text-center">
-            <p className={`uppercase tracking-widest text-sm font-bold ${seg.kind === 'work' ? 'text-primary' : 'text-muted'}`}>{KIND_LABEL[seg.kind]}</p>
-            <p className="font-display text-3xl font-black mt-2 px-2">{seg.label}</p>
-            {guideFor(seg).length > 0 && (
-              <button className="mt-3 text-primary font-semibold underline" onClick={() => setGuide(guideFor(seg))}>Anleitung</button>
+          <div className="flex-1 flex flex-col text-center">
+            <p className={`mt-3 uppercase tracking-widest text-xs font-bold ${seg.kind === 'work' ? 'text-primary' : 'text-muted'}`}>{KIND_LABEL[seg.kind]}</p>
+            <p className="font-display text-2xl font-black mt-1 px-2 leading-tight">{seg.label}</p>
+
+            {shownGuide.length > 0 && (
+              <div className="mt-3 flex-1 overflow-y-auto">
+                {seg.kind === 'rest' && <p className="text-xs uppercase tracking-wide text-muted mb-1 text-left">Gleich: {next?.label}</p>}
+                <ExerciseBody exercises={shownGuide} compact />
+              </div>
             )}
-            <p className="font-mono text-8xl font-bold mt-6 tabular">{formatDuration(remaining)}</p>
-            {next && (
-              <p className="text-muted mt-6">
-                Danach: {guideFor(next).length > 0 ? <button className="underline decoration-dotted" onClick={() => setGuide(guideFor(next))}>{next.label}</button> : next.label}
-              </p>
-            )}
-            <div className="flex gap-3 mt-8">
+
+            <div className={shownGuide.length > 0 ? 'mt-3' : 'flex-1 flex flex-col justify-center'}>
+              <p className="font-mono text-7xl font-bold tabular">{formatDuration(remaining)}</p>
+              {next && seg.kind !== 'rest' && <p className="text-muted text-sm mt-1">Danach: {next.label}</p>}
+            </div>
+            <div className="flex gap-2 mt-4 mb-2 justify-center">
               <Button variant="ghost" onClick={() => goTo(Math.max(0, index - 1))}>Zurück</Button>
               <Button onClick={togglePause} className="px-8">{paused ? 'Weiter' : 'Pause'}</Button>
               <Button variant="ghost" onClick={() => goTo(index + 1)}>Überspringen</Button>

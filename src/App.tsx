@@ -16,7 +16,7 @@ import { ThemeProvider } from './theme/ThemeProvider'
 
 function Shell() {
   return (
-    <div className="mx-auto max-w-lg px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-24">
+    <div className="mx-auto max-w-lg px-4 pt-safe pb-24">
       <Outlet />
       <TabBar />
     </div>
@@ -25,7 +25,7 @@ function Shell() {
 
 function Plain({ wide = false }: { wide?: boolean }) {
   return (
-    <div className={`mx-auto ${wide ? 'max-w-5xl' : 'max-w-lg'} px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-8`}>
+    <div className={`mx-auto ${wide ? 'max-w-5xl' : 'max-w-lg'} px-4 pt-safe pb-8`}>
       <Outlet />
     </div>
   )

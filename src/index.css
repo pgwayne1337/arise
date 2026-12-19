@@ -46,3 +46,15 @@ body {
 }
 
 .tabular { font-variant-numeric: tabular-nums; }
+
+/* Sichere Ränder: Android-WebViews liefern env() teils als 0, darunter liegt aber die Statusleiste */
+:root {
+  --safe-top: max(1rem, env(safe-area-inset-top, 0px));
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+:root.native {
+  --safe-top: max(2.75rem, calc(env(safe-area-inset-top, 0px) + 0.75rem));
+  --safe-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+}
+.pt-safe { padding-top: var(--safe-top); }
+.pb-safe { padding-bottom: var(--safe-bottom); }
