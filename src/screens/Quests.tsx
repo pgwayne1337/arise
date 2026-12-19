@@ -1,0 +1,55 @@
+import { useEffect, useState } from 'react'
+import { useAuth } from '../lib/auth'
+import { useGame } from '../lib/game'
+import { isTrackUnlocked, questMatchesTrack } from '../lib/selectors'
+import { supabase } from '../lib/supabase'
+import type { Quest } from '../lib/types'
+import { useTheme } from '../theme/ThemeProvider'
+import { QuestRow } from './Home'
+
+const DURATIONS = [5, 10, 20, 30, 40]
+
+function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: string }) {
+  return (
+    <button onClick={onClick} className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap border ${active ? 'bg-primary text-on-primary border-primary' : 'border-line text-fg'}`}>
+      {children}
+    </button>
+  )
+}
+
+export function Quests() {
+  const { profile } = useAuth()
+  const { tracks, progress } = useGame()
+  const { t, trackName } = useTheme()
+  const [quests, setQuests] = useState<Quest[]>([])
+  const [filter, setFilter] = useState<string>(profile?.primary_track_id ? 'focus' : 'all')
+  const [duration, setDuration] = useState<number | null>(null)
+
+  useEffect(() => {
+    supabase.from('quests').select('*').eq('active', true).order('est_duration_min').then(({ data }) => setQuests((data ?? []) as Quest[]))
+  }, [])
+
+  const unlocked = tracks.filter((tr) => isTrackUnlocked(tr, progress))
+  const trackId = filter === 'focus' ? profile?.primary_track_id : filter === 'all' ? null : filter
+  const track = tracks.find((tr) => tr.id === trackId)
+  const list = quests.filter((q) => (!track || questMatchesTrack(q, track)) && (!duration || q.est_duration_min === duration))
+
+  return (
+    <div>
+      <h1 className="font-display text-2xl font-black mb-3">{t('quests')}</h1>
+      <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4">
+        {profile?.primary_track_id && <Chip active={filter === 'focus'} onClick={() => setFilter('focus')}>Mein Fokus</Chip>}
+        <Chip active={filter === 'all'} onClick={() => setFilter('all')}>Alle</Chip>
+        {unlocked.map((tr) => (
+          <Chip key={tr.id} active={filter === tr.id} onClick={() => setFilter(tr.id)}>{trackName(tr.id)}</Chip>
+        ))}
+      </div>
+      <div className="flex gap-2 overflow-x-auto pb-3 -mx-4 px-4">
+        <Chip active={duration === null} onClick={() => setDuration(null)}>Jede Dauer</Chip>
+        {DURATIONS.map((d) => <Chip key={d} active={duration === d} onClick={() => setDuration(d)}>{`${d} Min.`}</Chip>)}
+      </div>
+      {list.map((q) => <QuestRow key={q.id} quest={q} />)}
+      {list.length === 0 && <p className="text-muted">Keine passenden {t('quests')}.</p>}
+    </div>
+  )
+}

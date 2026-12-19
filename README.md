@@ -1,32 +1,41 @@
-# React + TypeScript + Vite
+# Arise
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Private, gamifizierte Fitness-App (Android) mit Game-Master-Bereich. Pokémon-Theme zuerst, Engine themefähig.
 
-Currently, two official plugins are available:
+## Aufbau
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+| Ordner | Inhalt |
+| --- | --- |
+| `src/engine` | Reine Spielmathematik (XP, Streak, Preise, Körperwerte) mit Tests |
+| `src/theme` | Theme-Packs (Trainer-Edition, Clean Sport) und ThemeProvider mit Track-Sub-Themes |
+| `src/screens` | Spieler-App: Pass, Training, Team, Markt, Vital, Workout-Player |
+| `src/admin` | Game-Master-Bereich: Bestellungen, Shop, Spielerin, Ad-hoc-Quests |
+| `content/catalog.ts` | Quests, Dailies, Ränge, Start-Shop aus dem Katalog |
+| `supabase/migrations` | Datenbankschema, RLS und Spiellogik (RPC-Funktionen) |
+| `supabase/seed.sql` | Aus `content/catalog.ts` erzeugt (`node --experimental-strip-types scripts/gen-seed.ts`) |
 
-## React Compiler
+Punkte, Serie und Bestellungen laufen ausschließlich über die RPC-Funktionen in der Datenbank. Der Kontostand ist die Summe von `points_ledger`.
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Einrichtung (einmalig, Game Master)
 
-## Expanding the Oxlint configuration
+1. **Supabase-Projekt** anlegen (Region EU).
+2. **Repo-Secrets** unter GitHub › Settings › Secrets and variables › Actions anlegen:
+   - `SUPABASE_URL` und `SUPABASE_ANON_KEY` (Supabase › Project Settings › API)
+   - `SUPABASE_PROJECT_REF` (die ID in der Projekt-URL)
+   - `SUPABASE_DB_PASSWORD` (beim Anlegen des Projekts vergeben)
+   - `SUPABASE_ACCESS_TOKEN` (supabase.com › Account › Access Tokens)
+3. Workflow **Supabase-Datenbank aktualisieren** manuell starten (Actions-Tab). Er spielt Schema und Inhalte ein.
+4. **Konten anlegen** in Supabase › Authentication › Users › „Add user“ (Haken bei „Auto confirm“):
+   zuerst das eigene Konto (wird automatisch Game Master), danach das Konto der Spielerin.
+   Danach unter Authentication › Sign In / Providers neue Registrierungen deaktivieren.
+5. Workflow **Android APK** starten. Die APK liegt danach als Artefakt `arise-apk` am Workflow-Lauf.
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+## Entwicklung
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
+cp .env.example .env.local   # Supabase-URL und anon key eintragen
+npm run dev
+npm test                     # Engine-Tests
+./supabase/tests/run.sh -h localhost -U postgres   # DB-Tests gegen lokales Postgres 16
 ```
-
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.

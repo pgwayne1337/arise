@@ -1,0 +1,315 @@
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
+import { Button, Card, ErrorText, Field, SectionTitle, inputClass } from '../components/ui'
+import { autoPrice } from '../engine/pricing'
+import { useAuth } from '../lib/auth'
+import { todayLocal } from '../lib/date'
+import { errorMessage } from '../lib/errors'
+import { useGame } from '../lib/game'
+import { supabase } from '../lib/supabase'
+import type { Order, OrderStatus, Profile, ShopItem } from '../lib/types'
+
+const STATUS_LABEL: Record<OrderStatus, string> = { ordered: 'Bestellt', planned: 'Eingeplant', cooking: 'Kocht', completed: 'Fertig', cancelled: 'Storniert' }
+const NEXT: Partial<Record<OrderStatus, OrderStatus>> = { ordered: 'planned', planned: 'cooking', cooking: 'completed' }
+const TABS = ['Bestellungen', 'Shop', 'Spielerin', 'Quest senden'] as const
+
+export function Admin() {
+  const [tab, setTab] = useState<(typeof TABS)[number]>('Bestellungen')
+  const [player, setPlayer] = useState<Profile | null>(null)
+
+  useEffect(() => {
+    supabase.from('profiles').select('*').eq('role', 'player').limit(1).maybeSingle().then(({ data }) => setPlayer(data as Profile | null))
+  }, [])
+
+  return (
+    <div>
+      <div className="flex justify-between items-center mb-3">
+        <h1 className="font-display text-2xl font-black">Game Master</h1>
+        <Link to="/profile" className="text-sm text-muted">Einstellungen</Link>
+      </div>
+      <div className="flex gap-2 overflow-x-auto pb-3 -mx-4 px-4">
+        {TABS.map((x) => (
+          <button key={x} onClick={() => setTab(x)} className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap border ${tab === x ? 'bg-primary text-on-primary border-primary' : 'border-line'}`}>{x}</button>
+        ))}
+      </div>
+      {!player && <Card className="mb-3"><p className="text-sm">Es gibt noch kein Spielerinnen-Konto. Lege es in Supabase unter Authentication an.</p></Card>}
+      {tab === 'Bestellungen' && <Orders />}
+      {tab === 'Shop' && <ShopAdmin />}
+      {tab === 'Spielerin' && player && <PlayerAdmin player={player} onSaved={setPlayer} />}
+      {tab === 'Quest senden' && player && <AdhocQuest player={player} />}
+    </div>
+  )
+}
+
+function Orders() {
+  const [orders, setOrders] = useState<Order[]>([])
+  const [error, setError] = useState('')
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('orders').select('*').order('created_at', { ascending: false }).limit(50)
+    setOrders((data ?? []) as Order[])
+  }, [])
+
+  useEffect(() => {
+    void load()
+    const ch = supabase.channel('orders-admin').on('postgres_changes', { event: '*', schema: 'public', table: 'orders' }, () => void load()).subscribe()
+    return () => void supabase.removeChannel(ch)
+  }, [load])
+
+  async function setStatus(o: Order, s: OrderStatus) {
+    setError('')
+    const { error } = await supabase.rpc('set_order_status', { p_order_id: o.id, p_status: s })
+    if (error) setError(errorMessage(error))
+    void load()
+  }
+
+  const open = orders.filter((o) => !['completed', 'cancelled'].includes(o.status))
+  const done = orders.filter((o) => ['completed', 'cancelled'].includes(o.status))
+  return (
+    <div>
+      <SectionTitle>Offen ({open.length})</SectionTitle>
+      {open.map((o) => (
+        <Card key={o.id} className="mb-2">
+          <div className="flex justify-between">
+            <span className="font-semibold">{o.title_snapshot}</span>
+            <span className="text-primary font-semibold">{STATUS_LABEL[o.status]}</span>
+          </div>
+          <p className="text-xs text-muted">{new Date(o.created_at).toLocaleString('de-DE')} · {o.points_paid} P</p>
+          {o.note && <p className="text-sm mt-1">Wunsch: {o.note}</p>}
+          <div className="flex gap-2 mt-2">
+            {NEXT[o.status] && <Button className="flex-1" onClick={() => setStatus(o, NEXT[o.status]!)}>→ {STATUS_LABEL[NEXT[o.status]!]}</Button>}
+            <Button variant="ghost" onClick={() => setStatus(o, 'cancelled')}>Stornieren</Button>
+          </div>
+        </Card>
+      ))}
+      {open.length === 0 && <p className="text-muted">Keine offenen Bestellungen.</p>}
+      <ErrorText>{error}</ErrorText>
+      <SectionTitle>Erledigt</SectionTitle>
+      {done.slice(0, 15).map((o) => (
+        <div key={o.id} className="flex justify-between text-sm py-1 border-b border-line">
+          <span>{o.title_snapshot}</span><span className="text-muted">{STATUS_LABEL[o.status]}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+const emptyItem = { id: '', type: 'meal', title: '', description: '', image_url: '', calories: '', prep_time_min: '', ingredients: '', manual_price: '', active: true }
+type ItemForm = typeof emptyItem
+
+function ShopAdmin() {
+  const { config } = useGame()
+  const [items, setItems] = useState<ShopItem[]>([])
+  const [form, setForm] = useState<ItemForm | null>(null)
+  const [error, setError] = useState('')
+  const load = useCallback(async () => {
+    const { data } = await supabase.from('shop_items').select('*').order('sort_order')
+    setItems((data ?? []) as ShopItem[])
+  }, [])
+  useEffect(() => void load(), [load])
+
+  const pricing = config ? { kcalFactor: Number(config.kcal_factor), timeFactor: Number(config.time_factor), roundingStep: config.price_rounding_step } : undefined
+
+  function edit(i: ShopItem) {
+    setForm({
+      id: i.id, type: i.type, title: i.title, description: i.description, image_url: i.image_url ?? '',
+      calories: i.calories?.toString() ?? '', prep_time_min: i.prep_time_min?.toString() ?? '', ingredients: i.ingredients ?? '',
+      manual_price: i.manual_price?.toString() ?? '', active: i.active,
+    })
+  }
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    if (!form) return
+    setError('')
+    const row = {
+      type: form.type, title: form.title, description: form.description, image_url: form.image_url || null,
+      calories: form.calories ? Number(form.calories) : null, prep_time_min: form.prep_time_min ? Number(form.prep_time_min) : null,
+      ingredients: form.ingredients || null, manual_price: form.manual_price ? Number(form.manual_price) : null, active: form.active,
+    }
+    const res = form.id ? await supabase.from('shop_items').update(row).eq('id', form.id) : await supabase.from('shop_items').insert(row)
+    if (res.error) return setError(errorMessage(res.error))
+    setForm(null)
+    void load()
+  }
+
+  if (form) {
+    const set = (k: keyof ItemForm) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value })
+    const auto = form.calories || form.prep_time_min ? autoPrice(Number(form.calories || 0), Number(form.prep_time_min || 0), pricing) : null
+    return (
+      <form onSubmit={save}>
+        <Field label="Typ">
+          <select className={inputClass} value={form.type} onChange={set('type')} disabled={form.type === 'system_item'}>
+            <option value="meal">Gericht</option>
+            <option value="reward">Gutschein</option>
+            {form.type === 'system_item' && <option value="system_item">App-Item</option>}
+          </select>
+        </Field>
+        <Field label="Titel"><input className={inputClass} value={form.title} onChange={set('title')} required /></Field>
+        <Field label="Beschreibung"><input className={inputClass} value={form.description} onChange={set('description')} /></Field>
+        {form.type === 'meal' && (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <Field label="kcal"><input className={inputClass} inputMode="numeric" value={form.calories} onChange={set('calories')} /></Field>
+              <Field label="Kochzeit (Min.)"><input className={inputClass} inputMode="numeric" value={form.prep_time_min} onChange={set('prep_time_min')} /></Field>
+            </div>
+            <Field label="Zutaten"><input className={inputClass} value={form.ingredients} onChange={set('ingredients')} /></Field>
+            <Field label="Bild-URL (optional)"><input className={inputClass} value={form.image_url} onChange={set('image_url')} /></Field>
+          </>
+        )}
+        <Field label={`Fester Preis (leer = automatisch${auto != null ? `: ${auto} P` : ''})`}>
+          <input className={inputClass} inputMode="numeric" value={form.manual_price} onChange={set('manual_price')} />
+        </Field>
+        <label className="flex items-center gap-2 mb-3"><input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} /> Im Shop sichtbar</label>
+        <ErrorText>{error}</ErrorText>
+        <div className="flex gap-2">
+          <Button type="button" variant="ghost" className="flex-1" onClick={() => setForm(null)}>Abbrechen</Button>
+          <Button type="submit" className="flex-1">Speichern</Button>
+        </div>
+      </form>
+    )
+  }
+
+  return (
+    <div>
+      <Button className="w-full mb-3" onClick={() => setForm({ ...emptyItem })}>Neuer Artikel</Button>
+      {items.map((i) => (
+        <Card key={i.id} className={`mb-2 flex justify-between items-center ${i.active ? '' : 'opacity-50'}`}>
+          <div>
+            <p className="font-semibold">{i.title}</p>
+            <p className="text-xs text-muted">{i.type === 'meal' ? `${i.calories ?? '?'} kcal · ${i.prep_time_min ?? '?'} Min.` : i.type}{i.manual_price != null ? ` · ${i.manual_price} P fest` : ''}</p>
+          </div>
+          <Button variant="ghost" className="text-sm px-3 py-1" onClick={() => edit(i)}>Bearbeiten</Button>
+        </Card>
+      ))}
+    </div>
+  )
+}
+
+function PlayerAdmin({ player, onSaved }: { player: Profile; onSaved: (p: Profile) => void }) {
+  const [f, setF] = useState({
+    display_name: player.display_name, height_cm: player.height_cm?.toString() ?? '', birth_date: player.birth_date ?? '',
+    sex: player.sex ?? 'female', start_weight_kg: player.start_weight_kg?.toString() ?? '', target_weight_kg: player.target_weight_kg?.toString() ?? '',
+    daily_kcal_target: player.daily_kcal_target?.toString() ?? '',
+  })
+  const [points, setPoints] = useState('')
+  const [reason, setReason] = useState('')
+  const [pauseDate, setPauseDate] = useState(todayLocal())
+  const [msg, setMsg] = useState('')
+  const [error, setError] = useState('')
+  const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value })
+  const num = (v: string) => (v ? Number(v.replace(',', '.')) : null)
+
+  async function save(e: FormEvent) {
+    e.preventDefault()
+    setError('')
+    const { data, error } = await supabase.from('profiles').update({
+      display_name: f.display_name, height_cm: num(f.height_cm), birth_date: f.birth_date || null, sex: f.sex,
+      start_weight_kg: num(f.start_weight_kg), target_weight_kg: num(f.target_weight_kg), daily_kcal_target: num(f.daily_kcal_target),
+    }).eq('id', player.id).select().single()
+    if (error) return setError(errorMessage(error))
+    onSaved(data as Profile)
+    setMsg('Gespeichert.')
+  }
+
+  async function adjust() {
+    setError('')
+    const { error } = await supabase.rpc('admin_adjust_points', { p_user: player.id, p_delta: Number(points), p_reason: reason })
+    if (error) return setError(errorMessage(error))
+    setMsg(`${points} Punkte gebucht.`)
+    setPoints('')
+    setReason('')
+  }
+
+  async function pause() {
+    const { error } = await supabase.from('pause_days').upsert({ user_id: player.id, date: pauseDate, reason: 'pause' })
+    if (error) return setError(errorMessage(error))
+    setMsg(`${pauseDate} als Pause markiert. Die Serie bleibt an diesem Tag erhalten.`)
+  }
+
+  return (
+    <div>
+      <form onSubmit={save}>
+        <Field label="Name"><input className={inputClass} value={f.display_name} onChange={set('display_name')} /></Field>
+        <div className="grid grid-cols-2 gap-2">
+          <Field label="Größe (cm)"><input className={inputClass} inputMode="decimal" value={f.height_cm} onChange={set('height_cm')} /></Field>
+          <Field label="Geburtsdatum"><input className={inputClass} type="date" value={f.birth_date} onChange={set('birth_date')} /></Field>
+          <Field label="Startgewicht (kg)"><input className={inputClass} inputMode="decimal" value={f.start_weight_kg} onChange={set('start_weight_kg')} /></Field>
+          <Field label="Zielgewicht (kg)"><input className={inputClass} inputMode="decimal" value={f.target_weight_kg} onChange={set('target_weight_kg')} /></Field>
+          <Field label="Kalorienziel (kcal/Tag)"><input className={inputClass} inputMode="numeric" value={f.daily_kcal_target} onChange={set('daily_kcal_target')} /></Field>
+          <Field label="Geschlecht (für Grundumsatz)">
+            <select className={inputClass} value={f.sex} onChange={set('sex')}><option value="female">weiblich</option><option value="male">männlich</option></select>
+          </Field>
+        </div>
+        <Button type="submit" className="w-full">Speichern</Button>
+      </form>
+
+      <SectionTitle>Punkte buchen</SectionTitle>
+      <div className="flex gap-2">
+        <input className={`${inputClass} w-24`} placeholder="±P" inputMode="numeric" value={points} onChange={(e) => setPoints(e.target.value.replace(/[^\d-]/g, ''))} />
+        <input className={inputClass} placeholder="Grund" value={reason} onChange={(e) => setReason(e.target.value)} />
+        <Button onClick={adjust} disabled={!points}>Buchen</Button>
+      </div>
+
+      <SectionTitle>Pausentag (krank, Urlaub)</SectionTitle>
+      <div className="flex gap-2">
+        <input className={inputClass} type="date" value={pauseDate} onChange={(e) => setPauseDate(e.target.value)} />
+        <Button onClick={pause}>Markieren</Button>
+      </div>
+      {msg && <p className="text-sm text-primary mt-3">{msg}</p>}
+      <ErrorText>{error}</ErrorText>
+    </div>
+  )
+}
+
+function AdhocQuest({ player }: { player: Profile }) {
+  const { profile } = useAuth()
+  const [f, setF] = useState({ title: '', description: '', duration: '20', points: '80', xp: '120', s: '34', e: '33', w: '33' })
+  const [msg, setMsg] = useState('')
+  const [error, setError] = useState('')
+  const set = (k: keyof typeof f) => (ev: { target: { value: string } }) => setF({ ...f, [k]: ev.target.value })
+
+  async function send(ev: FormEvent) {
+    ev.preventDefault()
+    setError('')
+    const split = { track_strength: Number(f.s), track_endurance: Number(f.e), track_weightloss: Number(f.w) }
+    if (split.track_strength + split.track_endurance + split.track_weightloss !== 100) return setError('Die Aufteilung muss zusammen 100 % ergeben.')
+    const minutes = Number(f.duration)
+    const { error } = await supabase.from('quests').insert({
+      id: `custom_${Date.now()}`,
+      title: f.title,
+      description: f.description,
+      est_duration_min: minutes,
+      segments_json: [{ label: f.title, seconds: minutes * 60, kind: 'work' }],
+      track_xp_splits_json: split,
+      total_xp: Number(f.xp),
+      base_points: Number(f.points),
+      is_custom: true,
+      assigned_to: player.id,
+    })
+    if (error) return setError(errorMessage(error))
+    setMsg(`„${f.title}“ ist jetzt bei ${player.display_name} auf dem Startbildschirm.`)
+    setF({ ...f, title: '', description: '' })
+  }
+
+  if (!profile) return null
+  return (
+    <form onSubmit={send}>
+      <Field label="Titel"><input className={inputClass} value={f.title} onChange={set('title')} required /></Field>
+      <Field label="Beschreibung / Übungen"><textarea className={inputClass} rows={3} value={f.description} onChange={set('description')} /></Field>
+      <div className="grid grid-cols-3 gap-2">
+        <Field label="Minuten"><input className={inputClass} inputMode="numeric" value={f.duration} onChange={set('duration')} /></Field>
+        <Field label="Punkte"><input className={inputClass} inputMode="numeric" value={f.points} onChange={set('points')} /></Field>
+        <Field label="XP"><input className={inputClass} inputMode="numeric" value={f.xp} onChange={set('xp')} /></Field>
+      </div>
+      <p className="text-sm text-muted mb-1">XP-Aufteilung in % (Kraft / Ausdauer / Abnehmen)</p>
+      <div className="grid grid-cols-3 gap-2 mb-3">
+        <input className={inputClass} inputMode="numeric" value={f.s} onChange={set('s')} />
+        <input className={inputClass} inputMode="numeric" value={f.e} onChange={set('e')} />
+        <input className={inputClass} inputMode="numeric" value={f.w} onChange={set('w')} />
+      </div>
+      <Button type="submit" className="w-full">An {player.display_name} senden</Button>
+      {msg && <p className="text-sm text-primary mt-3">{msg}</p>}
+      <ErrorText>{error}</ErrorText>
+    </form>
+  )
+}
