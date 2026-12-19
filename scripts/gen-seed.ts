@@ -1,0 +1,67 @@
+// Erzeugt supabase/seed.sql aus content/catalog.ts. Idempotent (upsert), überschreibt keine Shop-Änderungen.
+import { writeFileSync } from 'node:fs'
+import { DAILIES, QUESTS, SHOP, TIERS, TRACKS, splitJson } from '../content/catalog.ts'
+
+const q = (v: unknown): string => {
+  if (v === null || v === undefined) return 'null'
+  if (typeof v === 'number') return String(v)
+  if (typeof v === 'boolean') return v ? 'true' : 'false'
+  if (Array.isArray(v)) return `array[${v.map(q).join(',')}]::text[]`
+  if (typeof v === 'object') return `${q(JSON.stringify(v))}::jsonb`
+  return `'${String(v).replace(/'/g, "''")}'`
+}
+
+const qj = (v: unknown): string => `${q(JSON.stringify(v))}::jsonb`
+
+const errors: string[] = []
+for (const quest of QUESTS) {
+  const total = quest.segments.reduce((s, x) => s + x.seconds, 0)
+  if (total !== quest.duration * 60) errors.push(`${quest.id}: ${total}s statt ${quest.duration * 60}s`)
+  if (quest.split.reduce((a, b) => a + b, 0) !== 100) errors.push(`${quest.id}: Split ≠ 100`)
+}
+for (const d of DAILIES) if (d.split.reduce((a, b) => a + b, 0) !== 100) errors.push(`${d.id}: Split ≠ 100`)
+if (errors.length) {
+  console.error(errors.join('\n'))
+  process.exit(1)
+}
+
+const out: string[] = ['-- Automatisch erzeugt von scripts/gen-seed.ts – nicht von Hand bearbeiten.', 'begin;']
+
+for (const t of TRACKS) {
+  out.push(`insert into tracks (id, category, is_hidden, sort_order, unlock_requires) values (${q(t.id)}, ${q(t.category)}, ${q(t.category === 'combo')}, ${t.sort}, ${q(t.requires)})
+  on conflict (id) do update set category = excluded.category, is_hidden = excluded.is_hidden, sort_order = excluded.sort_order, unlock_requires = excluded.unlock_requires;`)
+}
+for (const t of TIERS) {
+  out.push(`insert into track_tiers (track_id, tier_code, rank_order, min_level, gate_title, gate_description, metric_type, reward_points)
+  values (${q(t.track)}, ${q(t.tier)}, ${t.order}, ${t.minLevel}, ${q(t.title)}, ${q(t.description)}, ${q(t.metric)}, ${t.reward})
+  on conflict (track_id, tier_code) do update set rank_order = excluded.rank_order, min_level = excluded.min_level, gate_title = excluded.gate_title,
+    gate_description = excluded.gate_description, metric_type = excluded.metric_type, reward_points = excluded.reward_points;`)
+}
+for (const d of DAILIES) {
+  out.push(`insert into daily_quests (id, kind, title, fallback, check_source, target_value, track_xp_splits_json)
+  values (${q(d.id)}, ${q(d.kind)}, ${q(d.title)}, ${q(d.fallback ?? null)}, ${q(d.check)}, ${q(d.target ?? null)}, ${q(splitJson(d.split))})
+  on conflict (id) do update set kind = excluded.kind, title = excluded.title, fallback = excluded.fallback, check_source = excluded.check_source,
+    target_value = excluded.target_value, track_xp_splits_json = excluded.track_xp_splits_json;`)
+}
+for (const x of QUESTS) {
+  out.push(`insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids)
+  values (${q(x.id)}, ${q(x.title)}, ${q(x.description)}, ${x.duration}, ${qj(x.segments)}, ${q(splitJson(x.split))}, ${x.xp}, ${x.points}, 'E',
+    ${q(x.weekly_category)}, ${q(x.intensity_tier)}, ${q(x.patterns)}, ${q([x.track])})
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids;`)
+}
+// Shop nur anlegen, wenn noch leer (der GM pflegt ihn danach selbst)
+out.push('do $$ begin if not exists (select 1 from shop_items) then')
+for (const s of SHOP) {
+  const r = s as Record<string, unknown>
+  out.push(`  insert into shop_items (type, title, description, calories, prep_time_min, manual_price, system_key, sort_order)
+  values (${q(s.type)}, ${q(s.title)}, ${q(s.description)}, ${q(r.calories ?? null)}, ${q(r.prep ?? null)}, ${q(r.manual_price ?? null)}, ${q(r.system_key ?? null)}, ${s.sort});`)
+}
+out.push('end if; end $$;')
+out.push('commit;', '')
+
+writeFileSync(new URL('../supabase/seed.sql', import.meta.url), out.join('\n'))
+console.log(`seed.sql: ${QUESTS.length} Quests, ${DAILIES.length} Dailies, ${TIERS.length} Ränge`)
