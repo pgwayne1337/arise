@@ -20,11 +20,20 @@ jobs:
         if: steps.check.outputs.skip != 'true'
         with:
           node-version: 22
-      - name: Migrationen und Stammdaten einspielen
+      - name: Migrationen einspielen
         if: steps.check.outputs.skip != 'true'
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: >-
-          npx -y supabase@3.7.0 db push --yes --include-seed
+          npx -y supabase@3.7.0 db push --yes
           --remote=${{ secrets.SUPABASE_PROJECT_REF }}
           --password "${{ secrets.SUPABASE_DB_PASSWORD }}"
+      # db push führt den Seed nur beim ersten Mal aus; Seed ist idempotent und läuft deshalb immer
+      - name: Inhalte (Seed) einspielen
+        if: steps.check.outputs.skip != 'true'
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: >-
+          npx -y supabase@3.7.0 db query --yes
+          --remote=${{ secrets.SUPABASE_PROJECT_REF }}
+          --file supabase/seed.sql
