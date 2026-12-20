@@ -4,6 +4,7 @@ import { errorMessage } from '../lib/errors'
 import { supabase } from '../lib/supabase'
 import { Model3D } from '../pokemon/Model3D'
 import { MAX_LEVEL, RANKS, TRACK_IDS, TYPES, TYPE_KEYS, type Rank, type Species } from '../pokemon/meta'
+import { playAudio } from '../lib/sound'
 import { modelUrl, speciesImage } from '../pokemon/sources'
 import { THEMES } from '../theme/ThemeProvider'
 import { FilePick, uploadImage } from './Media'
@@ -268,6 +269,8 @@ function SpeciesDetail({ sp, all, onClose, onOpen, onSaved }: { sp: Species; all
               {[false, true].map((s) => (
                 <button key={String(s)} onClick={() => setShiny(s)} className={`px-3 py-1 rounded-full text-xs border ${shiny === s ? 'bg-primary text-on-primary border-primary' : 'border-line'}`}>{s ? 'Shiny' : 'Normal'}</button>
               ))}
+              {sp.cry_url && <button onClick={() => playAudio(sp.cry_url!)} className="px-3 py-1 rounded-full text-xs border border-line">Ruf</button>}
+              {sp.cry_legacy_url && <button onClick={() => playAudio(sp.cry_legacy_url!)} className="px-3 py-1 rounded-full text-xs border border-line">Ruf (alt)</button>}
               <button onClick={() => setShow3d(!show3d)} className={`px-3 py-1 rounded-full text-xs border ${show3d ? 'bg-primary text-on-primary border-primary' : 'border-line'}`}>3D</button>
             </div>
             <p className="text-xs text-muted mt-2">Bildquelle: {sp.custom_sprite_url ? 'eigener Upload' : sp.sprite_source ?? 'HOME-Ersatzbild (Import steht noch aus)'}</p>

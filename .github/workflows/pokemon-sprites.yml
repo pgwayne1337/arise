@@ -1,9 +1,13 @@
-name: Pokémon-Bilder importieren
+name: Pokémon-Bilder und -Rufe importieren
 # Manuell starten (Actions -> Pokémon-Bilder importieren -> Run workflow). Lädt die animierten Bilder einmalig
 # von Pokewiki bzw. Pokémon Showdown in den Supabase-Speicher und trägt die Adressen in die Datenbank ein.
 on:
   workflow_dispatch:
     inputs:
+      what:
+        description: 'bilder oder rufe'
+        required: false
+        default: 'bilder'
       offset:
         description: 'Ab Position (0 = von vorn)'
         required: false
@@ -37,17 +41,21 @@ jobs:
           echo "SUPABASE_SERVICE_KEY=$KEY" >> "$GITHUB_ENV"
           echo "SUPABASE_URL=https://$REF.supabase.co" >> "$GITHUB_ENV"
       - name: Bilder laden, umwandeln, hochladen
+        if: inputs.what != 'rufe'
         env:
           LIMIT: ${{ inputs.limit }}
           OFFSET: ${{ inputs.offset }}
         run: python3 scripts/import_sprites.py
+      - name: Rufe laden und hochladen
+        if: inputs.what == 'rufe'
+        run: python3 scripts/import_cries.py
       - uses: actions/setup-node@v4
         with:
           node-version: 22
       - name: Adressen in die Datenbank eintragen
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-        run: npx -y supabase@3.7.0 db query --yes --remote=${{ secrets.SUPABASE_PROJECT_REF }} --file out/sprites.sql
+        run: npx -y supabase@3.7.0 db query --yes --remote=${{ secrets.SUPABASE_PROJECT_REF }} --file out/${{ inputs.what == 'rufe' && 'cries' || 'sprites' }}.sql
       - name: Bericht
         if: always()
-        run: cat out/report.md >> "$GITHUB_STEP_SUMMARY" || true
+        run: cat out/report.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
