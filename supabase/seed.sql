@@ -1,17 +1,23 @@
 -- Automatisch erzeugt von scripts/gen-seed.ts – nicht von Hand bearbeiten.
 begin;
-insert into tracks (id, category, is_hidden, sort_order, unlock_requires) values ('track_strength', 'base', false, 1, array[]::text[])
-  on conflict (id) do update set category = excluded.category, is_hidden = excluded.is_hidden, sort_order = excluded.sort_order, unlock_requires = excluded.unlock_requires;
-insert into tracks (id, category, is_hidden, sort_order, unlock_requires) values ('track_endurance', 'base', false, 2, array[]::text[])
-  on conflict (id) do update set category = excluded.category, is_hidden = excluded.is_hidden, sort_order = excluded.sort_order, unlock_requires = excluded.unlock_requires;
-insert into tracks (id, category, is_hidden, sort_order, unlock_requires) values ('track_weightloss', 'base', false, 3, array[]::text[])
-  on conflict (id) do update set category = excluded.category, is_hidden = excluded.is_hidden, sort_order = excluded.sort_order, unlock_requires = excluded.unlock_requires;
-insert into tracks (id, category, is_hidden, sort_order, unlock_requires) values ('combo_str_end', 'combo', true, 4, array['track_strength','track_endurance']::text[])
-  on conflict (id) do update set category = excluded.category, is_hidden = excluded.is_hidden, sort_order = excluded.sort_order, unlock_requires = excluded.unlock_requires;
-insert into tracks (id, category, is_hidden, sort_order, unlock_requires) values ('combo_str_wt', 'combo', true, 5, array['track_strength','track_weightloss']::text[])
-  on conflict (id) do update set category = excluded.category, is_hidden = excluded.is_hidden, sort_order = excluded.sort_order, unlock_requires = excluded.unlock_requires;
-insert into tracks (id, category, is_hidden, sort_order, unlock_requires) values ('combo_end_wt', 'combo', true, 6, array['track_endurance','track_weightloss']::text[])
-  on conflict (id) do update set category = excluded.category, is_hidden = excluded.is_hidden, sort_order = excluded.sort_order, unlock_requires = excluded.unlock_requires;
+insert into tracks (id, category, is_hidden, sort_order, unlock_requires, element, partner_dex) values ('track_strength', 'base', false, 1, array[]::text[], 'fire', 136)
+  on conflict (id) do update set category = excluded.category, is_hidden = excluded.is_hidden, sort_order = excluded.sort_order, unlock_requires = excluded.unlock_requires,
+    element = excluded.element, partner_dex = excluded.partner_dex;
+insert into tracks (id, category, is_hidden, sort_order, unlock_requires, element, partner_dex) values ('track_endurance', 'base', false, 2, array[]::text[], 'electric', 135)
+  on conflict (id) do update set category = excluded.category, is_hidden = excluded.is_hidden, sort_order = excluded.sort_order, unlock_requires = excluded.unlock_requires,
+    element = excluded.element, partner_dex = excluded.partner_dex;
+insert into tracks (id, category, is_hidden, sort_order, unlock_requires, element, partner_dex) values ('track_weightloss', 'base', false, 3, array[]::text[], 'psychic', 196)
+  on conflict (id) do update set category = excluded.category, is_hidden = excluded.is_hidden, sort_order = excluded.sort_order, unlock_requires = excluded.unlock_requires,
+    element = excluded.element, partner_dex = excluded.partner_dex;
+insert into tracks (id, category, is_hidden, sort_order, unlock_requires, element, partner_dex) values ('combo_str_end', 'combo', true, 4, array['track_strength','track_endurance']::text[], 'dark', 197)
+  on conflict (id) do update set category = excluded.category, is_hidden = excluded.is_hidden, sort_order = excluded.sort_order, unlock_requires = excluded.unlock_requires,
+    element = excluded.element, partner_dex = excluded.partner_dex;
+insert into tracks (id, category, is_hidden, sort_order, unlock_requires, element, partner_dex) values ('combo_str_wt', 'combo', true, 5, array['track_strength','track_weightloss']::text[], 'grass', 470)
+  on conflict (id) do update set category = excluded.category, is_hidden = excluded.is_hidden, sort_order = excluded.sort_order, unlock_requires = excluded.unlock_requires,
+    element = excluded.element, partner_dex = excluded.partner_dex;
+insert into tracks (id, category, is_hidden, sort_order, unlock_requires, element, partner_dex) values ('combo_end_wt', 'combo', true, 6, array['track_endurance','track_weightloss']::text[], 'ice', 471)
+  on conflict (id) do update set category = excluded.category, is_hidden = excluded.is_hidden, sort_order = excluded.sort_order, unlock_requires = excluded.unlock_requires,
+    element = excluded.element, partner_dex = excluded.partner_dex;
 insert into track_tiers (track_id, tier_code, rank_order, min_level, gate_title, gate_description, metric_type, reward_points)
   values ('track_strength', 'E', 1, 1, 'Erste Prüfung', '5 Wand- oder Tisch-Liegestütze + 10 Kniebeugen + 15 Sek. Plank', 'manual', 250)
   on conflict (track_id, tier_code) do update set rank_order = excluded.rank_order, min_level = excluded.min_level, gate_title = excluded.gate_title,

@@ -51,8 +51,9 @@ if (errors.length) {
 const out: string[] = ['-- Automatisch erzeugt von scripts/gen-seed.ts – nicht von Hand bearbeiten.', 'begin;']
 
 for (const t of TRACKS) {
-  out.push(`insert into tracks (id, category, is_hidden, sort_order, unlock_requires) values (${q(t.id)}, ${q(t.category)}, ${q(t.category === 'combo')}, ${t.sort}, ${q(t.requires)})
-  on conflict (id) do update set category = excluded.category, is_hidden = excluded.is_hidden, sort_order = excluded.sort_order, unlock_requires = excluded.unlock_requires;`)
+  out.push(`insert into tracks (id, category, is_hidden, sort_order, unlock_requires, element, partner_dex) values (${q(t.id)}, ${q(t.category)}, ${q(t.category === 'combo')}, ${t.sort}, ${q(t.requires)}, ${q(t.element)}, ${t.partnerDex})
+  on conflict (id) do update set category = excluded.category, is_hidden = excluded.is_hidden, sort_order = excluded.sort_order, unlock_requires = excluded.unlock_requires,
+    element = excluded.element, partner_dex = excluded.partner_dex;`)
 }
 for (const t of TIERS) {
   out.push(`insert into track_tiers (track_id, tier_code, rank_order, min_level, gate_title, gate_description, metric_type, reward_points)

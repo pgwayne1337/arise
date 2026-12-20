@@ -258,13 +258,14 @@ export const DAILIES: DailyDef[] = [
   { id: 'daily_goal_08', kind: 'goal', title: 'Proteinziel oder 1 große Portion Gemüse gegessen', check: 'manual', split: [20, 0, 80] },
 ]
 
+// element = Angriffselement (bestimmt fangbare Pokémon), partnerDex = Startpartner im Team-Slot
 export const TRACKS = [
-  { id: 'track_strength', category: 'base', sort: 1, requires: [] as string[] },
-  { id: 'track_endurance', category: 'base', sort: 2, requires: [] as string[] },
-  { id: 'track_weightloss', category: 'base', sort: 3, requires: [] as string[] },
-  { id: 'combo_str_end', category: 'combo', sort: 4, requires: ['track_strength', 'track_endurance'] },
-  { id: 'combo_str_wt', category: 'combo', sort: 5, requires: ['track_strength', 'track_weightloss'] },
-  { id: 'combo_end_wt', category: 'combo', sort: 6, requires: ['track_endurance', 'track_weightloss'] },
+  { id: 'track_strength', element: 'fire', partnerDex: 136, category: 'base', sort: 1, requires: [] as string[] },
+  { id: 'track_endurance', element: 'electric', partnerDex: 135, category: 'base', sort: 2, requires: [] as string[] },
+  { id: 'track_weightloss', element: 'psychic', partnerDex: 196, category: 'base', sort: 3, requires: [] as string[] },
+  { id: 'combo_str_end', element: 'dark', partnerDex: 197, category: 'combo', sort: 4, requires: ['track_strength', 'track_endurance'] },
+  { id: 'combo_str_wt', element: 'grass', partnerDex: 470, category: 'combo', sort: 5, requires: ['track_strength', 'track_weightloss'] },
+  { id: 'combo_end_wt', element: 'ice', partnerDex: 471, category: 'combo', sort: 6, requires: ['track_endurance', 'track_weightloss'] },
 ]
 
 const MIN_LEVEL = { E: 1, D: 3, C: 6, B: 10, A: 15, S: 20 }
