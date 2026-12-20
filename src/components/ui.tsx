@@ -45,7 +45,13 @@ export function Modal({ open, onClose, title, children }: { open: boolean; onClo
 
 export function TrackAvatar({ name, color, size = 48, hidden = false, image, trackId }: { name: string; color: string; size?: number; hidden?: boolean; image?: string; trackId?: string }) {
   if (image && !hidden) {
-    return <img src={image} alt={name} className="rounded-full object-cover shrink-0 border-2" style={{ width: size, height: size, borderColor: color }} />
+    // Längste Bildseite = Kantenlänge: ganzes Bild sichtbar, nichts wird abgeschnitten
+    return (
+      <div className="shrink-0 border-2 overflow-hidden flex items-center justify-center"
+        style={{ width: size, height: size, borderColor: color, borderRadius: '22%', background: `color-mix(in srgb, ${color} 12%, var(--t-surface))` }}>
+        <img src={image} alt={name} className="w-full h-full object-contain" />
+      </div>
+    )
   }
   return (
     <div

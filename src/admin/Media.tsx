@@ -82,7 +82,7 @@ export function ThemeImages() {
           <button key={th.id} onClick={() => setThemeId(th.id)} className={`px-3 py-1.5 rounded-full text-sm border ${themeId === th.id ? 'bg-primary text-on-primary border-primary' : 'border-line'}`}>{th.name}</button>
         ))}
       </div>
-      <p className="text-sm text-muted mb-3">Quadratische Bilder funktionieren am besten (z. B. 512 × 512, PNG mit transparentem Hintergrund).</p>
+      <p className="text-sm text-muted mb-3">PNG, GIF oder WebP. Nicht quadratische Bilder werden ganz eingepasst (längste Seite = Kantenlänge). Transparenter Hintergrund sieht am besten aus.</p>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {slots.map((s) => (
           <Card key={s.key} className="flex items-center gap-3">
