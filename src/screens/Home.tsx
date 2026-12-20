@@ -71,7 +71,9 @@ export function Home() {
       <Card>
         {mainId && lvl ? (
           <div className="flex gap-4 items-center">
-            <TrackAvatar name={trackName(mainId)} color={trackColor(mainId)} size={64} image={game.assets[mainId]} trackId={mainId} />
+            <button type="button" aria-label={`${trackName(mainId)} rufen`} className="transition-transform active:scale-90" onClick={() => cry(mainId)}>
+              <TrackAvatar name={trackName(mainId)} color={trackColor(mainId)} size={64} image={game.assets[mainId]} trackId={mainId} />
+            </button>
             <div className="flex-1">
               <p className="font-display text-xl font-bold">{trackName(mainId)}</p>
               <p className="text-sm text-muted">Level {lvl.level} · {theme.tierNames[lvl.tier]}</p>
@@ -81,7 +83,11 @@ export function Home() {
           </div>
         ) : (
           <div>
-            {game.assets.base && <img src={game.assets.base} alt={skinLabel} className="w-20 h-20 object-contain mb-2" />}
+            {game.assets.base && (
+              <button type="button" aria-label={`${skinLabel} rufen`} className="transition-transform active:scale-90" onClick={() => cry('base')}>
+                <img src={game.assets.base} alt={skinLabel} className="w-20 h-20 object-contain mb-2" />
+              </button>
+            )}
             <p className="font-display text-lg font-bold">{skinLabel} wartet auf dich</p>
             <p className="text-sm text-muted mb-3">Wähle im Tab {t('tab_progress')} deinen Hauptfokus.</p>
             <Link to="/progress"><Button>Hauptfokus wählen</Button></Link>
