@@ -5,6 +5,7 @@ import { useSpeciesCry } from '../lib/sound'
 import { supabase } from '../lib/supabase'
 import { useTheme } from '../theme/ThemeProvider'
 import { RANKS, TYPES, type Rank } from './meta'
+import { TypeBackground } from './TypeBackground'
 import { pokeLevel, usePokemon, type DexEntry, type MyPokemon } from './PokemonProvider'
 import { speciesImage } from './sources'
 
@@ -103,10 +104,12 @@ export function PokeDetail({ sp, onClose }: { sp: DexEntry; onClose: () => void 
   return (
     <Modal open title={p ? `#${String(sp.dex).padStart(3, '0')} ${sp.name_de}` : `#${String(sp.dex).padStart(3, '0')} ???`} onClose={onClose}>
       <div className="flex flex-col items-center">
-        <button type="button" disabled={!p} onClick={() => cry(sp)} aria-label={`${sp.name_de} rufen`}
-          className={`rounded-card p-2 transition-transform active:scale-95 ${p?.show_shiny ? 'poke-glow' : ''}`}>
-          <PokeImg sp={sp} size={180} shiny={Boolean(p?.show_shiny)} silhouette={!p} />
-        </button>
+        <TypeBackground element={p ? sp.type1 : 'normal'} isShiny={Boolean(p?.show_shiny)} className="w-full h-52 rounded-card">
+          <button type="button" disabled={!p} onClick={() => cry(sp)} aria-label={`${sp.name_de} rufen`}
+            className="w-full h-full flex items-end justify-center pb-3 transition-transform active:scale-95">
+            <PokeImg sp={sp} size={170} shiny={Boolean(p?.show_shiny)} silhouette={!p} />
+          </button>
+        </TypeBackground>
         {p ? (
           <>
             <div className="flex items-center gap-2 mt-1">

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSpeciesCry } from '../lib/sound'
 import { MAX_LEVEL } from '../pokemon/meta'
 import { usePokemon, type CatchResult, type FighterResult } from '../pokemon/PokemonProvider'
+import { TypeBackground } from '../pokemon/TypeBackground'
 import { PokeImg, RankBadge, TypeBadges } from '../pokemon/ui'
 import { useTheme } from '../theme/ThemeProvider'
 import { Button, Modal } from './ui'
@@ -47,15 +48,20 @@ function CatchStep({ c, onNext }: { c: CatchResult; onNext: () => void }) {
   const count = mine[c.dex]?.caught_count
   return (
     <Modal open title={revealed && sp ? `${sp.name_de} gefangen!` : 'Fangversuch …'} onClose={() => revealed && onNext()}>
-      <div className="flex flex-col items-center text-center min-h-[260px] justify-center">
-        {!revealed || !sp ? (
-          <Ball />
-        ) : (
-          <>
+      <div className="flex flex-col items-center text-center">
+        <TypeBackground element={revealed && sp ? sp.type1 : 'normal'} isShiny={revealed && c.shiny} showPlatform={revealed}
+          className="w-full h-60 rounded-card">
+          {!revealed || !sp ? (
+            <div className="w-full h-full flex items-center justify-center"><Ball /></div>
+          ) : (
             <button type="button" onClick={() => cry(sp)} aria-label={`${sp.name_de} rufen`}
-              className={`poke-pop rounded-card p-2 ${c.shiny ? 'poke-glow' : ''}`}>
-              <PokeImg sp={sp} size={180} shiny={c.shiny} />
+              className="poke-pop w-full h-full flex items-end justify-center pb-3">
+              <PokeImg sp={sp} size={190} shiny={c.shiny} />
             </button>
+          )}
+        </TypeBackground>
+        {revealed && sp && (
+          <>
             <div className="flex items-center gap-2 mt-2">
               <TypeBadges sp={sp} />
               <RankBadge rank={c.rank} />

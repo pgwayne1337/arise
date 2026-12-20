@@ -9,6 +9,7 @@ import type { Track } from '../lib/types'
 import { useTheme } from '../theme/ThemeProvider'
 import { TYPES } from './meta'
 import { usePokemon } from './PokemonProvider'
+import { TypeBackground } from './TypeBackground'
 import { PokeImg, PokeLevelBar, RankBadge, TypeBadges } from './ui'
 
 /** Team: ein Slot je freigeschaltetem Bereich. Der Slot des Hauptfokus ist das Main-Pokémon. */
@@ -40,10 +41,12 @@ export function TeamView() {
               )}
             </div>
             <div className="flex items-center gap-3 mt-2">
-              <button type="button" onClick={() => cry(sp)} aria-label={`${sp.name_de} rufen`}
-                className={`shrink-0 rounded-card transition-transform active:scale-90 ${p.show_shiny ? 'poke-glow' : ''}`}>
-                <PokeImg sp={sp} size={80} shiny={p.show_shiny} />
-              </button>
+              <TypeBackground element={sp.type1} isShiny={p.show_shiny} className="shrink-0 rounded-card w-24 h-24">
+                <button type="button" onClick={() => cry(sp)} aria-label={`${sp.name_de} rufen`}
+                  className="w-full h-full flex items-end justify-center pb-1.5 transition-transform active:scale-90">
+                  <PokeImg sp={sp} size={78} shiny={p.show_shiny} />
+                </button>
+              </TypeBackground>
               <div className="flex-1 min-w-0">
                 <p className="font-display font-bold text-lg flex items-center gap-2">{sp.name_de} <RankBadge rank={p.best_rank} small /></p>
                 <TypeBadges sp={sp} small />

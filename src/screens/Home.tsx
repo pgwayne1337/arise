@@ -12,6 +12,7 @@ import { questMatchesTrack, trackLevel } from '../lib/selectors'
 import { supabase } from '../lib/supabase'
 import type { Quest } from '../lib/types'
 import { usePokemon } from '../pokemon/PokemonProvider'
+import { TypeBackground } from '../pokemon/TypeBackground'
 import { PokeImg, PokeLevelBar, RankBadge } from '../pokemon/ui'
 import { useTheme } from '../theme/ThemeProvider'
 
@@ -77,10 +78,12 @@ export function Home() {
       <Card>
         {mainId && lvl && mainSp && mainMon ? (
           <div className="flex gap-4 items-center">
-            <button type="button" aria-label={`${mainSp.name_de} rufen`} className={`shrink-0 rounded-card transition-transform active:scale-90 ${mainMon.show_shiny ? 'poke-glow' : ''}`}
-              onClick={() => speciesCry(mainSp)}>
-              <PokeImg sp={mainSp} size={96} shiny={mainMon.show_shiny} />
-            </button>
+            <TypeBackground element={mainSp.type1} isShiny={mainMon.show_shiny} className="shrink-0 rounded-card w-28 h-28">
+              <button type="button" aria-label={`${mainSp.name_de} rufen`} className="w-full h-full flex items-end justify-center pb-2 transition-transform active:scale-90"
+                onClick={() => speciesCry(mainSp)}>
+                <PokeImg sp={mainSp} size={92} shiny={mainMon.show_shiny} />
+              </button>
+            </TypeBackground>
             <div className="flex-1 min-w-0">
               <p className="text-xs uppercase tracking-wide text-muted">Main · {trackSubtitle(mainId) || trackName(mainId)}</p>
               <p className="font-display text-xl font-bold flex items-center gap-2">{mainSp.name_de} <RankBadge rank={mainMon.best_rank} /></p>
