@@ -7,6 +7,7 @@ import { useAuth } from '../lib/auth'
 import { WEEKDAYS, addDays, mondayOf, todayLocal } from '../lib/date'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
+import { useCry } from '../lib/sound'
 import { questMatchesTrack, trackLevel } from '../lib/selectors'
 import { supabase } from '../lib/supabase'
 import type { Quest } from '../lib/types'
@@ -18,6 +19,7 @@ export function Home() {
   const { profile } = useAuth()
   const game = useGame()
   const { t, trackName, trackColor, skinLabel, theme } = useTheme()
+  const cry = useCry()
   const [reward, setReward] = useState<Reward | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -42,7 +44,10 @@ export function Home() {
     const { data, error } = await supabase.rpc('complete_daily', { p_daily_id: id })
     setBusy(false)
     if (error) return setError(errorMessage(error))
-    setReward(data as Reward)
+    const r = data as Reward
+    setReward(r)
+    // Tagesaufgaben sind häufig: Ruf nur bei neuer Entwicklung
+    if (r.unlocked?.length) cry(r.unlocked[0])
     void game.refresh()
   }
 

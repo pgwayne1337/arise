@@ -4,6 +4,7 @@ import { Button, Card, ErrorText, Modal, ProgressBar, SectionTitle, TrackAvatar 
 import { useAuth } from '../lib/auth'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
+import { useCry } from '../lib/sound'
 import { isTrackUnlocked, trackLevel } from '../lib/selectors'
 import { supabase } from '../lib/supabase'
 import type { Track, TrackTier } from '../lib/types'
@@ -13,6 +14,7 @@ export function Progress() {
   const { profile, updateProfile } = useAuth()
   const game = useGame()
   const { t, trackName, trackSubtitle, trackColor, theme } = useTheme()
+  const cry = useCry()
   const [gate, setGate] = useState<{ track: Track; tier: TrackTier } | null>(null)
   const [error, setError] = useState('')
   const [msg, setMsg] = useState('')
@@ -23,6 +25,7 @@ export function Progress() {
     const { data, error } = await supabase.rpc('pass_gate', { p_track_id: gate.track.id })
     if (error) return setError(errorMessage(error))
     const r = data as { tier: string; points: number }
+    cry(gate.track.id)
     setGate(null)
     setMsg(`${t('boss_gate_pass')}: ${theme.tierNames[r.tier]} · +${r.points} ${t('currency_short')}`)
     void game.refresh()

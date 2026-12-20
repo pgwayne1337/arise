@@ -6,6 +6,7 @@ import { Button, Card, ErrorText, Modal } from '../components/ui'
 import { formatDuration } from '../lib/date'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
+import { useCry } from '../lib/sound'
 import { supabase } from '../lib/supabase'
 import type { Exercise, Quest, Segment } from '../lib/types'
 import { useTheme } from '../theme/ThemeProvider'
@@ -36,6 +37,7 @@ export function QuestPlayer() {
   const { id } = useParams()
   const nav = useNavigate()
   const game = useGame()
+  const cry = useCry()
   const { t, trackName } = useTheme()
   const [quest, setQuest] = useState<Quest | null>(null)
   const [index, setIndex] = useState(-1) // -1 = Übersicht
@@ -104,6 +106,7 @@ export function QuestPlayer() {
     navigator.wakeLock?.request('screen').then((l) => (wakeLock.current = l)).catch(() => {})
     goTo(0)
     run(0)
+    cry()
   }
 
   useEffect(() => () => void wakeLock.current?.release().catch(() => {}), [])
@@ -140,7 +143,9 @@ export function QuestPlayer() {
     const duration = Math.round((Date.now() - startedAt.current) / 1000)
     const { data, error } = await supabase.rpc('complete_quest', { p_quest_id: quest.id, p_duration_sec: duration })
     if (error) return setError(errorMessage(error))
-    setReward(data as Reward)
+    const r = data as Reward
+    setReward(r)
+    cry(r.unlocked?.[0])
     void game.refresh()
   }
 

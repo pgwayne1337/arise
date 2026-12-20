@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { BACKDROP_DEFAULT, BACKDROP_MAX, BACKDROP_MIN, BackdropMedia, clampStrength, haloShadow } from '../components/Backdrop'
 import { Button, Card, ErrorText, SectionTitle, TrackAvatar, inputClass } from '../components/ui'
 import { useAuth } from '../lib/auth'
+import { cryKey, playAudio } from '../lib/sound'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
 import { supabase } from '../lib/supabase'
@@ -97,6 +98,29 @@ export function ThemeImages() {
             </div>
           </Card>
         ))}
+      </div>
+
+      <SectionTitle>Rufe (Sounds)</SectionTitle>
+      <p className="text-sm text-muted mb-3">
+        MP3, OGG oder WAV, am besten kurz (unter 3 Sekunden). Gespielt wird der Ruf beim Workout-Start und -Abschluss (Hauptfokus),
+        beim bestandenen Rang (dieser Track) und bei einer neuen Entwicklung (die neue). Fehlt ein Ruf, kommt der der Basis-Form.
+      </p>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 mb-2">
+        {slots.map((s) => {
+          const key = cryKey(s.key)
+          return (
+            <Card key={key} className="flex items-center gap-3">
+              <div className="flex-1">
+                <p className="font-semibold">{s.name}</p>
+                <div className="flex gap-2 mt-2 items-center flex-wrap">
+                  <FilePick accept="audio/*" onFile={(f) => upload(key, f)} label={busy === key ? 'Lädt …' : assets[key] ? 'Ersetzen' : 'Sound wählen'} />
+                  {assets[key] && <Button variant="ghost" className="text-sm px-3 py-1" onClick={() => playAudio(assets[key])}>Abspielen</Button>}
+                  {assets[key] && <button className="text-xs text-muted underline" onClick={() => remove(key)}>Entfernen</button>}
+                </div>
+              </div>
+            </Card>
+          )
+        })}
       </div>
 
       <SectionTitle>Bewegte Hintergründe</SectionTitle>

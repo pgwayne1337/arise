@@ -2,12 +2,14 @@ import { Link } from 'react-router-dom'
 import { Button, Card, SectionTitle } from '../components/ui'
 import { useBackdropSetting } from '../components/Backdrop'
 import { useAuth } from '../lib/auth'
+import { useSoundSetting } from '../lib/sound'
 import { THEMES, useTheme } from '../theme/ThemeProvider'
 
 export function Profile() {
   const { profile, updateProfile, signOut } = useAuth()
   const { t } = useTheme()
   const [backdrop, setBackdrop] = useBackdropSetting()
+  const [sounds, setSounds] = useSoundSetting()
   if (!profile) return null
   return (
     <div>
@@ -42,6 +44,14 @@ export function Profile() {
           <p className="text-xs text-muted">Nur auf diesem Gerät. Aus spart Akku.</p>
         </div>
         <input type="checkbox" className="w-6 h-6" checked={backdrop} onChange={(e) => setBackdrop(e.target.checked)} />
+      </Card>
+
+      <Card className="mt-3 flex items-center justify-between">
+        <div>
+          <p className="font-semibold">Sounds</p>
+          <p className="text-xs text-muted">Bei Workout-Start, Abschluss und neuen Rängen. Nur auf diesem Gerät.</p>
+        </div>
+        <input type="checkbox" className="w-6 h-6" checked={sounds} onChange={(e) => setSounds(e.target.checked)} />
       </Card>
 
       {profile.role === 'admin' && (

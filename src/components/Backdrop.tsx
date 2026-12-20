@@ -1,6 +1,7 @@
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
+import { useDeviceSetting } from '../lib/deviceSetting'
 import { useGame } from '../lib/game'
 
 export const BACKDROP_MAX = 100
@@ -13,37 +14,13 @@ export function haloShadow(c: string): string {
     `1px 1px 1px ${c}`, `-1px -1px 1px ${c}`, `1px -1px 1px ${c}`, `-1px 1px 1px ${c}`].join(', ')
 }
 
-const KEY = 'arise.backdrop'
-const EVENT = 'arise-backdrop'
-
 function reducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  return typeof window !== 'undefined' && Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
 }
 
-function readEnabled(): boolean {
-  const v = localStorage.getItem(KEY)
-  if (v === 'on') return true
-  if (v === 'off') return false
-  return !reducedMotion()
-}
-
-function subscribe(cb: () => void) {
-  window.addEventListener(EVENT, cb)
-  window.addEventListener('storage', cb)
-  return () => {
-    window.removeEventListener(EVENT, cb)
-    window.removeEventListener('storage', cb)
-  }
-}
-
-/** Geräte-Einstellung "Bewegter Hintergrund" (nur auf diesem Gerät gespeichert) */
+/** Geräte-Einstellung "Bewegter Hintergrund" (Standard aus, wenn das Gerät reduzierte Bewegung wünscht) */
 export function useBackdropSetting(): [boolean, (on: boolean) => void] {
-  const enabled = useSyncExternalStore(subscribe, readEnabled, () => true)
-  const set = (on: boolean) => {
-    localStorage.setItem(KEY, on ? 'on' : 'off')
-    window.dispatchEvent(new Event(EVENT))
-  }
-  return [enabled, set]
+  return useDeviceSetting('arise.backdrop', () => !reducedMotion())
 }
 
 export function isVideo(url: string): boolean {
