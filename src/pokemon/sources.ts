@@ -1,0 +1,17 @@
+/** Bildquellen je Pokédex-Nummer (privater Gebrauch, siehe README) */
+const SPRITES = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon'
+const MODELS = 'https://raw.githubusercontent.com/Pokemon-3D-api/assets/main/models/opt'
+
+export const gifUrl = (dex: number, shiny = false) => `${SPRITES}/other/showdown/${shiny ? 'shiny/' : ''}${dex}.gif`
+export const modelUrl = (dex: number, shiny = false) => `${MODELS}/${shiny ? 'shiny' : 'regular'}/${dex}.glb`
+
+const cache = new Map<string, Promise<boolean>>()
+/** Prüft, ob eine Datei existiert (GitHub liefert CORS-Header, HEAD reicht) */
+export function exists(url: string): Promise<boolean> {
+  let p = cache.get(url)
+  if (!p) {
+    p = fetch(url, { method: 'HEAD' }).then((r) => r.ok).catch(() => false)
+    cache.set(url, p)
+  }
+  return p
+}

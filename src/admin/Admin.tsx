@@ -8,11 +8,12 @@ import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
 import { supabase } from '../lib/supabase'
 import type { Order, OrderStatus, Profile, ShopItem } from '../lib/types'
+import { PokemonPreview } from './PokemonPreview'
 import { ExerciseAdmin, FilePick, ThemeImages, uploadImage } from './Media'
 
 const STATUS_LABEL: Record<OrderStatus, string> = { ordered: 'Bestellt', planned: 'Eingeplant', cooking: 'Kocht', completed: 'Fertig', cancelled: 'Storniert' }
 const NEXT: Partial<Record<OrderStatus, OrderStatus>> = { ordered: 'planned', planned: 'cooking', cooking: 'completed' }
-const TABS = ['Bestellungen', 'Shop', 'Spielerin', 'Quest senden', 'Bilder', 'Übungen'] as const
+const TABS = ['Bestellungen', 'Shop', 'Spielerin', 'Quest senden', 'Bilder', 'Übungen', 'Pokémon-Vorschau'] as const
 
 export function Admin() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Bestellungen')
@@ -39,6 +40,7 @@ export function Admin() {
       {tab === 'Spielerin' && player && <PlayerAdmin player={player} onSaved={setPlayer} />}
       {tab === 'Quest senden' && player && <AdhocQuest player={player} />}
       {tab === 'Bilder' && <ThemeImages />}
+      {tab === 'Pokémon-Vorschau' && <PokemonPreview />}
       {tab === 'Übungen' && <ExerciseAdmin />}
     </div>
   )
