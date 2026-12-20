@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Card } from '../components/ui'
 import { Model3D } from '../pokemon/Model3D'
-import { exists, gifUrl, modelUrl } from '../pokemon/sources'
+import { aniUrl, exists, gifUrl, homeUrl, modelUrl } from '../pokemon/sources'
+
+const SLUG: Record<number, string> = { 133: 'eevee', 134: 'vaporeon', 135: 'jolteon', 136: 'flareon', 196: 'espeon', 197: 'umbreon', 470: 'leafeon', 471: 'glaceon', 700: 'sylveon', 1: 'bulbasaur', 43: 'oddish', 69: 'bellsprout', 123: 'scyther', 872: 'snom', 58: 'growlithe', 7: 'squirtle', 54: 'psyduck', 129: 'magikarp', 16: 'pidgey', 661: 'fletchling', 66: 'machop', 447: 'riolu', 29: 'nidoranf', 32: 'nidoranm', 23: 'ekans', 92: 'gastly', 144: 'articuno', 145: 'zapdos', 146: 'moltres', 150: 'mewtwo' }
 
 // Vorschau-Auswahl: Evoli-Familie, Beispiele aus Plan v3.0, einige Legendäre. Wird später durch die Pokémon-Datenbank ersetzt.
 const PREVIEW: { dex: number; name: string; group: string }[] = [
@@ -41,17 +43,27 @@ function PreviewCard({ dex, name }: { dex: number; name: string }) {
       </div>
       <div className="mt-2 rounded-lg bg-bg">
         {!has ? <div className="h-[220px] flex items-center justify-center text-xs text-muted">Prüfe …</div>
-          : show3d ? <Model3D key={`${dex}-${shiny}`} src={modelUrl(dex, shiny)} alt={name} />
+          : show3d ? <Model3D key={`${dex}-${shiny}`} src={modelUrl(dex, shiny)} alt={name} chooser />
           : <div className="h-[220px] flex items-center justify-center text-xs text-muted text-center px-4">Kein {shiny ? 'Shiny-' : ''}3D-Modell vorhanden</div>}
       </div>
-      <div className="flex items-center gap-3 mt-2">
-        <img src={gifUrl(dex, shiny)} alt={`${name} GIF`} className="h-20 w-20 object-contain" style={{ imageRendering: 'pixelated' }} />
-        <div className="text-xs text-muted">
-          <p>GIF {shiny ? '(Shiny)' : ''}</p>
-          {has && <p>3D normal: {has.model ? 'ja' : 'nein'} · 3D Shiny: {has.shinyModel ? 'ja' : 'nein'}</p>}
-        </div>
+      <div className="grid grid-cols-3 gap-2 mt-2 text-center text-xs text-muted">
+        <Alt src={aniUrl(SLUG[dex] ?? '', shiny)} label="3D-GIF" />
+        <Alt src={homeUrl(dex, shiny)} label="HOME-Bild" />
+        <Alt src={gifUrl(dex, shiny)} label="Pixel-GIF" pixel />
       </div>
+      {has && <p className="text-xs text-muted mt-1">3D-Modell normal: {has.model ? 'ja' : 'nein'} · Shiny: {has.shinyModel ? 'ja' : 'nein'}</p>}
     </Card>
+  )
+}
+
+function Alt({ src, label, pixel = false }: { src: string; label: string; pixel?: boolean }) {
+  const [failed, setFailed] = useState(false)
+  return (
+    <div>
+      {failed ? <div className="h-20 flex items-center justify-center">fehlt</div>
+        : <img src={src} alt={label} onError={() => setFailed(true)} className="h-20 w-full object-contain" style={pixel ? { imageRendering: 'pixelated' } : undefined} />}
+      <p>{label}</p>
+    </div>
   )
 }
 
@@ -61,7 +73,7 @@ export function PokemonPreview() {
   return (
     <div>
       <p className="text-sm text-muted mb-3">
-        3D-Modelle lassen sich mit Maus oder Finger drehen und zoomen. Quellen: 3D von Pokemon-3D-api (Fan-Modelle), GIFs aus dem PokeAPI-Archiv.
+        3D-Modelle lassen sich mit Maus oder Finger drehen und zoomen; vorhandene Animationen laufen automatisch und sind wählbar. Darunter drei mögliche Ersatzbilder: animiertes 3D-GIF (Pokémon Showdown), hochauflösendes Standbild (Pokémon HOME) und Pixel-GIF.
       </p>
       {groups.map((g) => (
         <div key={g} className="mb-4">
