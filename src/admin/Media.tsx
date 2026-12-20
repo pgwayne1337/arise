@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { BACKDROP_MAX, BACKDROP_MIN, BackdropMedia, clampStrength } from '../components/Backdrop'
+import { BACKDROP_DEFAULT, BACKDROP_MAX, BACKDROP_MIN, BackdropMedia, clampStrength, haloShadow } from '../components/Backdrop'
 import { Button, Card, ErrorText, SectionTitle, TrackAvatar, inputClass } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { errorMessage } from '../lib/errors'
@@ -40,7 +40,7 @@ export function ThemeImages() {
     const { data } = await supabase.from('theme_assets').select('*').eq('theme_id', themeId)
     const rows = (data ?? []) as ThemeAsset[]
     setAssets(Object.fromEntries(rows.map((a) => [a.asset_key, a.url])))
-    setStrength(Object.fromEntries(rows.map((a) => [a.asset_key, a.strength ?? 12])))
+    setStrength(Object.fromEntries(rows.map((a) => [a.asset_key, a.strength ?? BACKDROP_DEFAULT])))
   }, [themeId])
   useEffect(() => void load(), [load])
 
@@ -105,7 +105,7 @@ export function ThemeImages() {
         MP4 ist bei gleicher Animation meist 5–10× kleiner als GIF und schont Datenvolumen und Akku.
       </p>
       <p className="text-sm text-muted mb-3">
-        Damit alles lesbar bleibt, ist die Sichtbarkeit auf {BACKDROP_MIN}–{BACKDROP_MAX} % begrenzt. Karten bleiben deckend, graue Texte werden automatisch dunkler.
+        Lesbarkeit: Karten bleiben deckend, Text außerhalb von Boxen bekommt einen Rand in Hintergrundfarbe, graue Texte werden dunkler. Die Deckkraft ist standardmäßig 100 % und lässt sich bei sehr unruhigen Animationen senken.
       </p>
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
         {slots.map((s) => {
@@ -115,16 +115,16 @@ export function ThemeImages() {
           const text = skin?.colors.text ?? theme.colors.text
           const muted = skin?.colors.muted ?? theme.colors.muted
           const surface = skin?.colors.surface ?? theme.colors.surface
-          const value = strength[key] ?? 12
+          const value = strength[key] ?? BACKDROP_DEFAULT
           return (
             <Card key={key}>
               <p className="font-semibold">{s.name}</p>
               <div className="relative mt-2 h-40 overflow-hidden rounded-lg border border-line" style={{ background: bg }}>
                 {assets[key] && <div className="absolute inset-0"><BackdropMedia url={assets[key]} strength={value} /></div>}
-                <div className="relative p-3" style={{ color: text }}>
+                <div className="relative p-3" style={{ color: text, textShadow: assets[key] ? haloShadow(bg) : undefined }}>
                   <p className="font-bold">Überschrift</p>
                   <p className="text-xs" style={{ color: assets[key] ? `color-mix(in srgb, ${text} 70%, ${muted})` : muted }}>Nebentext zum Lesen</p>
-                  <div className="mt-2 rounded-lg p-2 text-xs" style={{ background: surface }}>Karte bleibt deckend</div>
+                  <div className="mt-2 rounded-lg p-2 text-xs" style={{ background: surface, textShadow: 'none' }}>Karte bleibt deckend</div>
                 </div>
               </div>
               <div className="flex gap-2 mt-2 items-center">
@@ -134,7 +134,7 @@ export function ThemeImages() {
               </div>
               {assets[key] && (
                 <label className="block mt-2 text-xs text-muted">
-                  Sichtbarkeit {value} %
+                  Deckkraft {value} %
                   <input type="range" className="w-full" min={BACKDROP_MIN} max={BACKDROP_MAX} step={1} value={value}
                     onChange={(e) => setStrength((m) => ({ ...m, [key]: Number(e.target.value) }))}
                     onPointerUp={() => void saveStrength(key, value)} onKeyUp={() => void saveStrength(key, value)} />

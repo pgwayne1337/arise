@@ -104,14 +104,14 @@ do $$ begin
 end $$;
 reset role;
 
--- Hintergrund: Sichtbarkeit ist auf 5–20 % begrenzt, nur GM darf schreiben
+-- Hintergrund: Deckkraft 20–100 %, nur GM darf schreiben
 set test.uid = '00000000-0000-0000-0000-000000000001'; set role authenticated;
 do $$ begin
   insert into theme_assets (theme_id, asset_key, url) values ('trainer_edition', 'bg_base', 'https://x/bg.gif');
-  assert (select strength from theme_assets where asset_key = 'bg_base') = 12, 'Standard-Sichtbarkeit 12';
+  assert (select strength from theme_assets where asset_key = 'bg_base') = 100, 'Standard-Deckkraft 100';
   begin
-    update theme_assets set strength = 35 where asset_key = 'bg_base';
-    assert false, 'Sichtbarkeit über 20 muss scheitern';
+    update theme_assets set strength = 150 where asset_key = 'bg_base';
+    assert false, 'Deckkraft über 100 muss scheitern';
   exception when check_violation then null;
   end;
 end $$;

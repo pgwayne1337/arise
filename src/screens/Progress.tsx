@@ -33,7 +33,7 @@ export function Progress() {
   return (
     <div>
       <h1 className="font-display text-2xl font-black mb-1">{t('tab_progress')}</h1>
-      {msg && <Card className="mb-3 bg-accent/20"><p className="font-semibold">{msg}</p></Card>}
+      {msg && <Card className="mb-3 !bg-[color-mix(in_srgb,var(--t-accent)_20%,var(--t-surface))]"><p className="font-semibold">{msg}</p></Card>}
 
       {(['base', 'combo'] as const).map((cat) => (
         <div key={cat}>

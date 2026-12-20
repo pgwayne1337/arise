@@ -20,7 +20,7 @@ interface GameCtx {
   activeOrders: Order[]
   inventory: Record<string, number>
   assets: Record<string, string>
-  /** Sichtbarkeit (Prozent) je Hintergrund-Schlüssel */
+  /** Deckkraft (Prozent) je Hintergrund-Schlüssel */
   assetStrength: Record<string, number>
   lastSync: SyncResult | null
   clearSync: () => void
@@ -73,7 +73,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
       activeOrders: (orders.data ?? []) as Order[],
       inventory: Object.fromEntries(((inv.data ?? []) as { item_key: string; quantity: number }[]).map((r) => [r.item_key, r.quantity])),
       assets: Object.fromEntries(((assets.data ?? []) as ThemeAsset[]).map((a) => [a.asset_key, a.url])),
-      assetStrength: Object.fromEntries(((assets.data ?? []) as ThemeAsset[]).map((a) => [a.asset_key, a.strength ?? 12])),
+      assetStrength: Object.fromEntries(((assets.data ?? []) as ThemeAsset[]).map((a) => [a.asset_key, a.strength ?? 100])),
       lastSync: sync && (sync.freezes_used > 0 || sync.streak_lost) ? sync : s.lastSync,
     }))
   }, [profile])

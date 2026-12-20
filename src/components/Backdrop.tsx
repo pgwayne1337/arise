@@ -3,9 +3,15 @@ import { useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useGame } from '../lib/game'
 
-/** Obergrenze laut Kontrastprüfung: darüber fällt Text auf dem Hintergrund unter 4,5:1 */
-export const BACKDROP_MAX = 20
-export const BACKDROP_MIN = 5
+export const BACKDROP_MAX = 100
+export const BACKDROP_MIN = 20
+export const BACKDROP_DEFAULT = 100
+
+/** Heller (bzw. bei dunklem Theme dunkler) Rand um Schrift, damit sie auf jedem Bild lesbar ist */
+export function haloShadow(c: string): string {
+  return [`0 0 2px ${c}`, `0 0 4px ${c}`, `0 0 6px ${c}`, `1.5px 0 0 ${c}`, `-1.5px 0 0 ${c}`, `0 1.5px 0 ${c}`, `0 -1.5px 0 ${c}`,
+    `1px 1px 1px ${c}`, `-1px -1px 1px ${c}`, `1px -1px 1px ${c}`, `-1px 1px 1px ${c}`].join(', ')
+}
 
 const KEY = 'arise.backdrop'
 const EVENT = 'arise-backdrop'
@@ -48,9 +54,9 @@ export function clampStrength(n: number): number {
   return Math.min(BACKDROP_MAX, Math.max(BACKDROP_MIN, Math.round(n)))
 }
 
-/** Bild oder Video, abgedunkelt durch die geringe Deckkraft über der Theme-Hintergrundfarbe */
+/** Bild oder Video über der Theme-Hintergrundfarbe */
 export function BackdropMedia({ url, strength, className = '' }: { url: string; strength: number; className?: string }) {
-  const style = { opacity: clampStrength(strength) / 100, filter: 'blur(2px) saturate(0.9)', transform: 'scale(1.06)' }
+  const style = { opacity: clampStrength(strength) / 100, willChange: 'transform' }
   const cls = `w-full h-full object-cover ${className}`
   return isVideo(url)
     ? <video src={url} autoPlay muted loop playsInline className={cls} style={style} />
@@ -59,8 +65,8 @@ export function BackdropMedia({ url, strength, className = '' }: { url: string; 
 
 /**
  * Bewegter Hintergrund passend zum Element des Hauptfokus.
- * Lesbarkeit: Sichtbarkeit max. 20 %, leichte Unschärfe, Karten und Tab-Leiste bleiben deckend,
- * graue Nebentexte werden dunkler (siehe index.css, html[data-backdrop]).
+ * Lesbarkeit (index.css, html[data-backdrop]): Karten und Tab-Leiste bleiben deckend, Text außerhalb
+ * von Boxen bekommt einen Rand in Hintergrundfarbe, randlose Buttons eine Füllung, graue Texte werden dunkler.
  */
 export function Backdrop() {
   const { profile } = useAuth()
@@ -83,7 +89,7 @@ export function Backdrop() {
   if (!active || !url) return null
   return (
     <div aria-hidden className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-      <BackdropMedia key={url} url={url} strength={assetStrength[key] ?? 12} />
+      <BackdropMedia key={url} url={url} strength={assetStrength[key] ?? BACKDROP_DEFAULT} />
     </div>
   )
 }

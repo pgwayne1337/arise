@@ -59,9 +59,27 @@ body {
 .pt-safe { padding-top: var(--safe-top); }
 .pb-safe { padding-bottom: var(--safe-bottom); }
 
-/* Bewegter Hintergrund aktiv: graue Nebentexte näher an die Textfarbe rücken.
-   Kontrastprüfung: ohne Anpassung fällt #64748B schon bei 10 % Sichtbarkeit auf 3,6:1,
-   mit 70 % Textfarbe bleiben alle Element-Farbschemata bei 20 % über 4,5:1. */
+/* Bewegter Hintergrund aktiv (volle Deckkraft):
+   - Text bekommt einen Rand in Theme-Hintergrundfarbe (hell bei dunkler Schrift, dunkel bei heller).
+   - In allem mit eigener Fläche (Karten, Buttons, Leisten) wird der Rand wieder entfernt.
+   - Randlose Buttons bekommen eine fast deckende Füllung.
+   - Graue Nebentexte rücken näher an die Textfarbe, damit sie auch gegen den Rand kräftig genug sind. */
 :root[data-backdrop] {
   --color-muted: color-mix(in srgb, var(--t-text) 70%, var(--t-muted));
+  --halo: var(--t-bg);
+}
+:root[data-backdrop] body,
+:root[data-backdrop] button {
+  text-shadow: 0 0 2px var(--halo), 0 0 4px var(--halo), 0 0 6px var(--halo),
+    1.5px 0 0 var(--halo), -1.5px 0 0 var(--halo), 0 1.5px 0 var(--halo), 0 -1.5px 0 var(--halo),
+    1px 1px 1px var(--halo), -1px -1px 1px var(--halo), 1px -1px 1px var(--halo), -1px 1px 1px var(--halo);
+}
+:root[data-backdrop] .bg-transparent {
+  background-color: color-mix(in srgb, var(--t-bg) 90%, transparent);
+}
+:root[data-backdrop] [class*='bg-'],
+:root[data-backdrop] input,
+:root[data-backdrop] select,
+:root[data-backdrop] textarea {
+  text-shadow: none;
 }
