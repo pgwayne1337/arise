@@ -14,16 +14,19 @@ const KIND_LABEL = { warmup: 'Aufwärmen', work: 'Belastung', rest: 'Pause', coo
 
 // Kurze Signaltöne über WebAudio (kein Asset nötig)
 let audioCtx: AudioContext | null = null
-function beep(freq: number, ms: number) {
+function beep(freq: number, ms: number, delayMs = 0) {
   try {
     audioCtx ??= new AudioContext()
+    if (audioCtx.state === 'suspended') void audioCtx.resume()
     const osc = audioCtx.createOscillator()
     const gain = audioCtx.createGain()
+    const at = audioCtx.currentTime + delayMs / 1000
     osc.frequency.value = freq
-    gain.gain.value = 0.15
+    gain.gain.setValueAtTime(0.3, at)
+    gain.gain.exponentialRampToValueAtTime(0.001, at + ms / 1000)
     osc.connect(gain).connect(audioCtx.destination)
-    osc.start()
-    osc.stop(audioCtx.currentTime + ms / 1000)
+    osc.start(at)
+    osc.stop(at + ms / 1000)
   } catch {
     /* Ton ist optional */
   }
@@ -38,6 +41,8 @@ export function QuestPlayer() {
   const [index, setIndex] = useState(-1) // -1 = Übersicht
   const [remaining, setRemaining] = useState(0)
   const [paused, setPaused] = useState(false)
+  // Nach jedem abgelaufenen Timer wartet der Player, bis die Spielerin aktiv startet
+  const [waiting, setWaiting] = useState(false)
   const [done, setDone] = useState(false)
   const [reward, setReward] = useState<Reward | null>(null)
   const [error, setError] = useState('')
@@ -67,18 +72,28 @@ export function QuestPlayer() {
   const seg = index >= 0 ? segments[index] : undefined
   const totalSec = segments.reduce((s, x) => s + x.seconds, 0)
 
+  /** Abschnitt anzeigen, aber erst nach Tippen auf "Starten" laufen lassen */
   const goTo = useCallback(
     (i: number) => {
       if (i >= segments.length) {
         setDone(true)
         setIndex(segments.length)
-        beep(1046, 400)
         return
       }
       setIndex(i)
       setRemaining(segments[i].seconds)
+      setPaused(false)
+      setWaiting(true)
+      lastBeep.current = -1
+    },
+    [segments],
+  )
+
+  const run = useCallback(
+    (i: number) => {
       endAt.current = Date.now() + segments[i].seconds * 1000
       lastBeep.current = -1
+      setWaiting(false)
       beep(segments[i].kind === 'work' ? 880 : 523, 250)
     },
     [segments],
@@ -88,24 +103,31 @@ export function QuestPlayer() {
     startedAt.current = Date.now()
     navigator.wakeLock?.request('screen').then((l) => (wakeLock.current = l)).catch(() => {})
     goTo(0)
+    run(0)
   }
 
   useEffect(() => () => void wakeLock.current?.release().catch(() => {}), [])
 
   // Zeitbasis über Date.now(), damit der Timer auch nach Hintergrund stimmt
   useEffect(() => {
-    if (index < 0 || done || paused) return
+    if (index < 0 || done || paused || waiting) return
     const h = setInterval(() => {
       const left = Math.ceil((endAt.current - Date.now()) / 1000)
       setRemaining(Math.max(0, left))
-      if (left <= 3 && left > 0 && lastBeep.current !== left) {
+      // Letzte 5 Sekunden ankündigen, letzte Sekunde höher
+      if (left <= 5 && left > 0 && lastBeep.current !== left) {
         lastBeep.current = left
-        beep(660, 120)
+        beep(left === 1 ? 990 : 660, 150)
       }
-      if (left <= 0) goTo(index + 1)
+      if (left <= 0) {
+        // Ende: Doppelton, dann anhalten
+        beep(1046, 220)
+        beep(1318, 320, 240)
+        goTo(index + 1)
+      }
     }, 200)
     return () => clearInterval(h)
-  }, [index, done, paused, goTo])
+  }, [index, done, paused, waiting, goTo])
 
   function togglePause() {
     if (paused) endAt.current = Date.now() + remaining * 1000
@@ -194,12 +216,15 @@ export function QuestPlayer() {
             )}
 
             <div className={shownGuide.length > 0 ? 'mt-3' : 'flex-1 flex flex-col justify-center'}>
-              <p className="font-mono text-7xl font-bold tabular">{formatDuration(remaining)}</p>
+              {waiting && <p className="text-sm font-semibold text-primary">Bereit? Tippe auf Starten.</p>}
+              <p className={`font-mono text-7xl font-bold tabular ${!waiting && remaining <= 5 ? 'text-primary' : ''}`}>{formatDuration(remaining)}</p>
               {next && seg.kind !== 'rest' && <p className="text-muted text-sm mt-1">Danach: {next.label}</p>}
             </div>
             <div className="flex gap-2 mt-4 mb-2 justify-center">
               <Button variant="ghost" onClick={() => goTo(Math.max(0, index - 1))}>Zurück</Button>
-              <Button onClick={togglePause} className="px-8">{paused ? 'Weiter' : 'Pause'}</Button>
+              {waiting
+                ? <Button onClick={() => run(index)} className="px-10">Starten</Button>
+                : <Button onClick={togglePause} className="px-8">{paused ? 'Weiter' : 'Pause'}</Button>}
               <Button variant="ghost" onClick={() => goTo(index + 1)}>Überspringen</Button>
             </div>
           </div>
