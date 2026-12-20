@@ -214,7 +214,7 @@ export function QuestPlayer() {
             <p className="font-display text-2xl font-black mt-1 px-2 leading-tight">{seg.label}</p>
 
             {shownGuide.length > 0 && (
-              <div className="mt-3 flex-1 overflow-y-auto">
+              <div className="mt-3 flex-1 overflow-y-auto bg-surface border border-line rounded-card p-3">
                 {seg.kind === 'rest' && <p className="text-xs uppercase tracking-wide text-muted mb-1 text-left">Gleich: {next?.label}</p>}
                 <ExerciseBody exercises={shownGuide} compact />
               </div>
