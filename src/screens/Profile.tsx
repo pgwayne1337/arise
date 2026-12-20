@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom'
 import { Button, Card, SectionTitle } from '../components/ui'
+import { useBackdropSetting } from '../components/Backdrop'
 import { useAuth } from '../lib/auth'
 import { THEMES, useTheme } from '../theme/ThemeProvider'
 
 export function Profile() {
   const { profile, updateProfile, signOut } = useAuth()
   const { t } = useTheme()
+  const [backdrop, setBackdrop] = useBackdropSetting()
   if (!profile) return null
   return (
     <div>
@@ -32,6 +34,14 @@ export function Profile() {
         </div>
         <input type="checkbox" className="w-6 h-6" checked={profile.dynamic_track_skin_enabled}
           onChange={(e) => void updateProfile({ dynamic_track_skin_enabled: e.target.checked })} />
+      </Card>
+
+      <Card className="mt-3 flex items-center justify-between">
+        <div>
+          <p className="font-semibold">Bewegter Hintergrund</p>
+          <p className="text-xs text-muted">Nur auf diesem Gerät. Aus spart Akku.</p>
+        </div>
+        <input type="checkbox" className="w-6 h-6" checked={backdrop} onChange={(e) => setBackdrop(e.target.checked)} />
       </Card>
 
       {profile.role === 'admin' && (

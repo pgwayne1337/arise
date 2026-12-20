@@ -1,5 +1,6 @@
 import { HashRouter, Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { Admin } from './admin/Admin'
+import { Backdrop } from './components/Backdrop'
 import { TabBar } from './components/TabBar'
 import { Button } from './components/ui'
 import { AuthProvider, useAuth } from './lib/auth'
@@ -53,6 +54,7 @@ function Gate() {
   return (
     <ThemeProvider themeId={profile.active_theme_id} primaryTrackId={profile.primary_track_id} skinEnabled={profile.dynamic_track_skin_enabled}>
       <GameProvider>
+        <Backdrop />
         <Routes>
           <Route path="/quest/:id" element={<QuestPlayer />} />
           <Route element={<Plain />}>

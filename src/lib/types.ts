@@ -75,4 +75,4 @@ export interface Exercise {
   id: string; name: string; steps: string[]; mistake: string; easier: string | null
   image_urls: string[]; custom_image_url: string | null; video_url: string | null
 }
-export interface ThemeAsset { theme_id: string; asset_key: string; url: string }
+export interface ThemeAsset { theme_id: string; asset_key: string; url: string; strength: number }

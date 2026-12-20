@@ -103,3 +103,24 @@ do $$ begin
   assert not exists (select 1 from player_track_progress where user_id = '00000000-0000-0000-0000-000000000002'), 'XP gelöscht';
 end $$;
 reset role;
+
+-- Hintergrund: Sichtbarkeit ist auf 5–20 % begrenzt, nur GM darf schreiben
+set test.uid = '00000000-0000-0000-0000-000000000001'; set role authenticated;
+do $$ begin
+  insert into theme_assets (theme_id, asset_key, url) values ('trainer_edition', 'bg_base', 'https://x/bg.gif');
+  assert (select strength from theme_assets where asset_key = 'bg_base') = 12, 'Standard-Sichtbarkeit 12';
+  begin
+    update theme_assets set strength = 35 where asset_key = 'bg_base';
+    assert false, 'Sichtbarkeit über 20 muss scheitern';
+  exception when check_violation then null;
+  end;
+end $$;
+reset role; set test.uid = '00000000-0000-0000-0000-000000000002'; set role authenticated;
+do $$ begin
+  begin
+    insert into theme_assets (theme_id, asset_key, url) values ('trainer_edition', 'bg_track_strength', 'https://x/a.gif');
+    assert false, 'Spielerin darf keine Hintergründe setzen';
+  exception when insufficient_privilege then null;
+  end;
+end $$;
+reset role;

@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import { useAuth } from './auth'
 import { todayLocal } from './date'
 import { supabase } from './supabase'
-import type { AppConfig, DailyQuest, DailyStatus, Order, Track, TrackProgress, TrackTier } from './types'
+import type { AppConfig, DailyQuest, DailyStatus, Order, ThemeAsset, Track, TrackProgress, TrackTier } from './types'
 
 export interface SyncResult { freezes_used: number; streak_lost: boolean }
 
@@ -20,6 +20,8 @@ interface GameCtx {
   activeOrders: Order[]
   inventory: Record<string, number>
   assets: Record<string, string>
+  /** Sichtbarkeit (Prozent) je Hintergrund-Schlüssel */
+  assetStrength: Record<string, number>
   lastSync: SyncResult | null
   clearSync: () => void
   refresh: () => Promise<void>
@@ -31,7 +33,7 @@ export function GameProvider({ children }: { children: ReactNode }) {
   const { profile } = useAuth()
   const [state, setState] = useState<Omit<GameCtx, 'refresh' | 'clearSync'>>({
     ready: false, config: null, tracks: [], tiers: [], progress: [], balance: 0, streak: 0,
-    week: [], today: null, dailies: [], activeOrders: [], inventory: {}, assets: {}, lastSync: null,
+    week: [], today: null, dailies: [], activeOrders: [], inventory: {}, assets: {}, assetStrength: {}, lastSync: null,
   })
 
   const load = useCallback(async (withSync: boolean) => {
@@ -70,7 +72,8 @@ export function GameProvider({ children }: { children: ReactNode }) {
       dailies: (dailies.data ?? []) as DailyQuest[],
       activeOrders: (orders.data ?? []) as Order[],
       inventory: Object.fromEntries(((inv.data ?? []) as { item_key: string; quantity: number }[]).map((r) => [r.item_key, r.quantity])),
-      assets: Object.fromEntries(((assets.data ?? []) as { asset_key: string; url: string }[]).map((a) => [a.asset_key, a.url])),
+      assets: Object.fromEntries(((assets.data ?? []) as ThemeAsset[]).map((a) => [a.asset_key, a.url])),
+      assetStrength: Object.fromEntries(((assets.data ?? []) as ThemeAsset[]).map((a) => [a.asset_key, a.strength ?? 12])),
       lastSync: sync && (sync.freezes_used > 0 || sync.streak_lost) ? sync : s.lastSync,
     }))
   }, [profile])

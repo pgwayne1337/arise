@@ -58,3 +58,10 @@ body {
 }
 .pt-safe { padding-top: var(--safe-top); }
 .pb-safe { padding-bottom: var(--safe-bottom); }
+
+/* Bewegter Hintergrund aktiv: graue Nebentexte näher an die Textfarbe rücken.
+   Kontrastprüfung: ohne Anpassung fällt #64748B schon bei 10 % Sichtbarkeit auf 3,6:1,
+   mit 70 % Textfarbe bleiben alle Element-Farbschemata bei 20 % über 4,5:1. */
+:root[data-backdrop] {
+  --color-muted: color-mix(in srgb, var(--t-text) 70%, var(--t-muted));
+}
