@@ -31,7 +31,7 @@ export interface Species {
   region_dex: string | null; starter_family: boolean
   auto_rank: Rank; auto_tracks: string[]; rank_override: Rank | null; tracks_override: string[] | null
   active: boolean; gm_notes: string
-  sprite_url: string | null; sprite_shiny_url: string | null; sprite_source: string | null
+  sprite_url: string | null; sprite_shiny_url: string | null; sprite_source: string | null; thumb_url: string | null
   custom_sprite_url: string | null; custom_sprite_shiny_url: string | null
   rank: Rank; tracks: string[]; image_url: string | null; image_shiny_url: string | null
 }

@@ -4,19 +4,23 @@ name: Pokémon-Bilder importieren
 on:
   workflow_dispatch:
     inputs:
+      offset:
+        description: 'Ab Position (0 = von vorn)'
+        required: false
+        default: '0'
       limit:
-        description: 'Nur die ersten N Pokémon (leer = alle)'
+        description: 'Anzahl Pokémon (leer = alle)'
         required: false
         default: ''
 
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     steps:
       - uses: actions/checkout@v4
       - name: Werkzeuge
-        run: sudo apt-get update -q && sudo apt-get install -y -q webp
+        run: sudo apt-get update -q && sudo apt-get install -y -q webp gifsicle
       - name: Service-Schlüssel holen
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
@@ -35,6 +39,7 @@ jobs:
       - name: Bilder laden, umwandeln, hochladen
         env:
           LIMIT: ${{ inputs.limit }}
+          OFFSET: ${{ inputs.offset }}
         run: python3 scripts/import_sprites.py
       - uses: actions/setup-node@v4
         with:

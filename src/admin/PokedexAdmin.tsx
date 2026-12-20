@@ -177,7 +177,7 @@ export function PokedexAdmin() {
           <tbody>
             {filtered.slice(0, limit).map((p) => (
               <tr key={p.dex} onClick={() => setOpenDex(p.dex)} className={`border-t border-line cursor-pointer hover:bg-bg ${p.active ? '' : 'opacity-45'}`}>
-                <td className="p-1"><img src={speciesImage(p)} alt="" loading="lazy" className="w-12 h-12 object-contain" /></td>
+                <td className="p-1"><img src={p.custom_sprite_url ?? p.thumb_url ?? speciesImage(p)} alt="" loading="lazy" className="w-12 h-12 object-contain" /></td>
                 <td className="p-2 tabular text-muted">#{p.dex}</td>
                 <td className="p-2"><p className="font-semibold">{p.name_de}{(p.is_legendary || p.is_mythical) && <span className="ml-1 text-xs text-amber-600">legendär</span>}</p><p className="text-xs text-muted">{p.genus_de}</p></td>
                 <td className="p-2"><div className="flex flex-wrap gap-1"><TypeBadge type={p.type1} />{p.type2 && <TypeBadge type={p.type2} />}</div></td>
