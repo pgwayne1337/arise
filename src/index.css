@@ -130,3 +130,6 @@ body {
   .tb-rays, .tb-p, .tb-twinkle { animation: none; }
   .tb-p { opacity: 0.5; }
 }
+/* Ruhige Vollbild-Variante: halb so schnell, zarter */
+.tb-calm .tb-rays { animation-duration: 140s; }
+.tb-calm .tb-p { animation-duration: 12s; opacity: 0.6; }

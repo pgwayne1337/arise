@@ -125,7 +125,9 @@ export function ThemeImages() {
 
       <SectionTitle>Bewegte Hintergründe</SectionTitle>
       <p className="text-sm text-muted mb-1">
-        GIF, WebP oder MP4/WebM. Gezeigt wird der Hintergrund zum Hauptfokus der Spielerin, sonst der Basis-Hintergrund.
+        Ohne Upload zeigt die App automatisch einen ruhigen Element-Hintergrund (Verlauf, Licht, langsame Partikel) zum Hauptfokus.
+        Ein Upload ersetzt ihn: GIF, WebP oder MP4/WebM. Gezeigt wird der Hintergrund zum Hauptfokus der Spielerin, sonst der Basis-Hintergrund.
+        Entfernen bringt den automatischen Hintergrund zurück.
         MP4 ist bei gleicher Animation meist 5–10× kleiner als GIF und schont Datenvolumen und Akku.
       </p>
       <p className="text-sm text-muted mb-3">

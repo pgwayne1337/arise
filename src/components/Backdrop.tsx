@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { useDeviceSetting } from '../lib/deviceSetting'
 import { useGame } from '../lib/game'
+import { TypeBackground } from '../pokemon/TypeBackground'
 
 export const BACKDROP_MAX = 100
 export const BACKDROP_MIN = 20
@@ -41,20 +42,22 @@ export function BackdropMedia({ url, strength, className = '' }: { url: string; 
 }
 
 /**
- * Bewegter Hintergrund passend zum Element des Hauptfokus.
+ * Bewegter Hintergrund passend zum Element des Hauptfokus: hochgeladenes GIF/Video oder automatisch (TypeBackground).
  * Lesbarkeit (index.css, html[data-backdrop]): Karten und Tab-Leiste bleiben deckend, Text außerhalb
  * von Boxen bekommt einen Rand in Hintergrundfarbe, randlose Buttons eine Füllung, graue Texte werden dunkler.
  */
 export function Backdrop() {
   const { profile } = useAuth()
-  const { assets, assetStrength } = useGame()
+  const { assets, assetStrength, tracks } = useGame()
   const { pathname } = useLocation()
   const [enabled] = useBackdropSetting()
 
   const track = profile?.dynamic_track_skin_enabled ? profile.primary_track_id : null
   const key = track && assets[`bg_${track}`] ? `bg_${track}` : 'bg_base'
+  // Hochgeladenes GIF/Video hat Vorrang, sonst automatischer Element-Hintergrund (ruhige CSS-Variante)
   const url = assets[key]
-  const active = Boolean(enabled && url && !pathname.startsWith('/admin'))
+  const element = (track && tracks.find((tr) => tr.id === track)?.element) || 'normal'
+  const active = Boolean(enabled && !pathname.startsWith('/admin'))
 
   useEffect(() => {
     const root = document.documentElement
@@ -63,10 +66,12 @@ export function Backdrop() {
     return () => void delete root.dataset.backdrop
   }, [active])
 
-  if (!active || !url) return null
+  if (!active) return null
   return (
     <div aria-hidden className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-      <BackdropMedia key={url} url={url} strength={assetStrength[key] ?? BACKDROP_DEFAULT} />
+      {url
+        ? <BackdropMedia key={url} url={url} strength={assetStrength[key] ?? BACKDROP_DEFAULT} />
+        : <TypeBackground element={element} calm showPlatform={false} className="w-full h-full" />}
     </div>
   )
 }

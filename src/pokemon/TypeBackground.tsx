@@ -55,29 +55,43 @@ const STARS = [{ x: 18, y: 22, d: 0 }, { x: 78, y: 16, d: 0.7 }, { x: 88, y: 52,
 export type Element = keyof typeof GRADIENT | 'neutral'
 
 /** Element-Hintergrund für Pokémon: Verlauf, Lichtfleck, Strahlen, Partikel, optional Shiny-Glitzer und Plattform */
-export function TypeBackground({ element, isShiny = false, showPlatform = true, className = '', style, children }: {
-  element: string | null | undefined; isShiny?: boolean; showPlatform?: boolean; className?: string; style?: CSSProperties; children?: ReactNode
+export function TypeBackground({ element, isShiny = false, showPlatform = true, calm = false, className = '', style, children }: {
+  element: string | null | undefined; isShiny?: boolean; showPlatform?: boolean
+  /** Ruhige Vollbild-Variante: sanfterer Verlauf, weniger und langsamere Partikel, Licht von oben */
+  calm?: boolean
+  className?: string; style?: CSSProperties; children?: ReactNode
 }) {
   const el = element && GRADIENT[element] ? element : 'normal'
   const [top, mid, bottom] = GRADIENT[el]
   const p = PARTICLES[el]
   const dark = el === 'dark'
+  const spots = calm ? SPOTS.slice(0, 6) : SPOTS
+  const gradient = calm
+    ? `linear-gradient(180deg, ${top} 0%, ${top} 25%, ${mid} 70%, color-mix(in srgb, ${mid} 55%, ${bottom}) 100%)`
+    : `linear-gradient(180deg, ${top} 0%, ${mid} 55%, ${bottom} 100%)`
   return (
-    <div className={`relative overflow-hidden isolate ${className}`}
-      style={{ background: `linear-gradient(180deg, ${top} 0%, ${mid} 55%, ${bottom} 100%)`, ...style }}>
+    <div className={`relative overflow-hidden isolate ${calm ? 'tb-calm' : ''} ${className}`}
+      style={{ background: gradient, ...style }}>
       {/* Lichtfleck im oberen Drittel */}
       <div className="absolute inset-0 pointer-events-none"
-        style={{ background: `radial-gradient(ellipse 60% 45% at 50% 32%, rgba(255,255,255,${dark ? 0.18 : 0.75}) 0%, rgba(255,255,255,0) 70%)` }} />
+        style={{ background: calm
+          ? `radial-gradient(ellipse 90% 40% at 50% 0%, rgba(255,255,255,${dark ? 0.12 : 0.6}) 0%, rgba(255,255,255,0) 75%)`
+          : `radial-gradient(ellipse 60% 45% at 50% 32%, rgba(255,255,255,${dark ? 0.18 : 0.75}) 0%, rgba(255,255,255,0) 70%)` }} />
+      {/* Ruhige Variante: heller Boden-Schimmer am unteren Rand */}
+      {calm && (
+        <div className="absolute inset-0 pointer-events-none"
+          style={{ background: `radial-gradient(ellipse 120% 22% at 50% 100%, rgba(255,255,255,${dark ? 0.08 : 0.3}) 0%, rgba(255,255,255,0) 70%)` }} />
+      )}
       {/* Langsam drehende Strahlen */}
       <div className="tb-rays absolute pointer-events-none" aria-hidden
-        style={{ left: '-50%', top: '-70%', width: '200%', height: '200%', opacity: dark ? 0.12 : 0.2,
+        style={{ left: '-50%', top: calm ? '-100%' : '-70%', width: '200%', height: '200%', opacity: calm ? (dark ? 0.06 : 0.1) : dark ? 0.12 : 0.2,
           background: 'repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0.9) 0deg 6deg, rgba(255,255,255,0) 6deg 30deg)',
           maskImage: 'radial-gradient(circle at 50% 50%, black 0%, transparent 45%)', WebkitMaskImage: 'radial-gradient(circle at 50% 50%, black 0%, transparent 45%)' }} />
       {/* Bokeh */}
       <div className="absolute pointer-events-none rounded-full" style={{ left: '8%', top: '12%', width: '22%', aspectRatio: '1', background: 'rgba(255,255,255,0.2)', filter: 'blur(6px)' }} />
       <div className="absolute pointer-events-none rounded-full" style={{ right: '6%', top: '30%', width: '16%', aspectRatio: '1', background: 'rgba(255,255,255,0.16)', filter: 'blur(5px)' }} />
       {/* Element-Partikel */}
-      {SPOTS.map((s, i) => (
+      {spots.map((s, i) => (
         <span key={i} aria-hidden className={`tb-p tb-${p.kind} absolute pointer-events-none rounded-full`}
           style={{
             left: `${s.x}%`, top: `${s.y}%`, width: s.s, height: s.s, animationDelay: `${s.d}s`,
