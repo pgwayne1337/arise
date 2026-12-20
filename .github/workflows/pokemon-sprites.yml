@@ -1,0 +1,48 @@
+name: Pokémon-Bilder importieren
+# Manuell starten (Actions -> Pokémon-Bilder importieren -> Run workflow). Lädt die animierten Bilder einmalig
+# von Pokewiki bzw. Pokémon Showdown in den Supabase-Speicher und trägt die Adressen in die Datenbank ein.
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Nur die ersten N Pokémon (leer = alle)'
+        required: false
+        default: ''
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Werkzeuge
+        run: sudo apt-get update -q && sudo apt-get install -y -q webp
+      - name: Service-Schlüssel holen
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          SERVICE_KEY_SECRET: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          KEY="$SERVICE_KEY_SECRET"
+          if [ -z "$KEY" ]; then
+            KEY=$(curl -sf -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1/projects/$REF/api-keys?reveal=true" \
+              | python3 -c "import json,sys; print(next(k['api_key'] for k in json.load(sys.stdin) if k['name']=='service_role'))") || true
+          fi
+          if [ -z "$KEY" ]; then echo "::error::Kein Service-Schlüssel. Bitte Secret SUPABASE_SERVICE_ROLE_KEY anlegen."; exit 1; fi
+          echo "::add-mask::$KEY"
+          echo "SUPABASE_SERVICE_KEY=$KEY" >> "$GITHUB_ENV"
+          echo "SUPABASE_URL=https://$REF.supabase.co" >> "$GITHUB_ENV"
+      - name: Bilder laden, umwandeln, hochladen
+        env:
+          LIMIT: ${{ inputs.limit }}
+        run: python3 scripts/import_sprites.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Adressen in die Datenbank eintragen
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+        run: npx -y supabase@3.7.0 db query --yes --remote=${{ secrets.SUPABASE_PROJECT_REF }} --file out/sprites.sql
+      - name: Bericht
+        if: always()
+        run: cat out/report.md >> "$GITHUB_STEP_SUMMARY" || true

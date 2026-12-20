@@ -1,7 +1,10 @@
 // Erzeugt supabase/seed.sql aus content/catalog.ts. Idempotent (upsert), überschreibt keine Shop-Änderungen.
-import { writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { DAILIES, QUESTS, SHOP, TIERS, TRACKS, splitJson } from '../content/catalog.ts'
 import { EXERCISES } from '../content/exercises.ts'
+
+interface Species { dex: number; [k: string]: unknown }
+const POKEMON: Species[] = JSON.parse(readFileSync(new URL('../content/pokemon.json', import.meta.url), 'utf8'))
 
 const q = (v: unknown): string => {
   if (v === null || v === undefined) return 'null'
@@ -77,6 +80,15 @@ for (const x of questsWithExercises) {
     base_points = excluded.base_points, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
     movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids;`)
 }
+// Pokémon-Stammdaten: nur Quellfelder aktualisieren, GM-Felder und Bilder bleiben unberührt
+const SPECIES_COLS = ['dex', 'slug', 'name_de', 'name_en', 'genus_de', 'flavor_de', 'type1', 'type2', 'generation', 'is_legendary', 'is_mythical',
+  'is_baby', 'capture_rate', 'bst', 'stats', 'height_dm', 'weight_hg', 'color', 'evolution_chain_id', 'evolves_from', 'evolves_into', 'stage',
+  'region_dex', 'starter_family', 'auto_rank', 'auto_tracks']
+const qa = (v: unknown, col: string) => (col === 'evolves_into' ? `array[${(v as number[]).join(',')}]::int[]` : q(v))
+for (const p of POKEMON) {
+  out.push(`insert into pokemon_species (${SPECIES_COLS.join(', ')}) values (${SPECIES_COLS.map((c) => qa(p[c], c)).join(', ')})
+  on conflict (dex) do update set ${SPECIES_COLS.slice(1).map((c) => `${c} = excluded.${c}`).join(', ')}, updated_at = now();`)
+}
 // Shop nur anlegen, wenn noch leer (der GM pflegt ihn danach selbst)
 out.push('do $$ begin if not exists (select 1 from shop_items) then')
 for (const s of SHOP) {
@@ -88,4 +100,4 @@ out.push('end if; end $$;')
 out.push('commit;', '')
 
 writeFileSync(new URL('../supabase/seed.sql', import.meta.url), out.join('\n'))
-console.log(`seed.sql: ${EXERCISES.length} Übungen, ${QUESTS.length} Quests, ${DAILIES.length} Dailies, ${TIERS.length} Ränge`)
+console.log(`seed.sql: ${EXERCISES.length} Übungen, ${QUESTS.length} Quests, ${DAILIES.length} Dailies, ${TIERS.length} Ränge, ${POKEMON.length} Pokémon`)

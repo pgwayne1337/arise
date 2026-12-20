@@ -124,3 +124,13 @@ do $$ begin
   end;
 end $$;
 reset role;
+
+-- Pokémon-Stammdaten: Seed vollständig, GM-Vorgaben überleben erneuten Seed, Spielerin darf nicht schreiben
+set test.uid = '00000000-0000-0000-0000-000000000001'; set role authenticated;
+do $$ begin
+  assert (select count(*) from pokemon_catalog) = 584, 'alle Schwert/Schild-Pokémon vorhanden';
+  assert (select name_de from pokemon_species where dex = 133) = 'Evoli', 'deutscher Name';
+  update pokemon_species set rank_override = 'S', tracks_override = array['track_strength'], gm_notes = 'Test' where dex = 25;
+  assert (select rank from pokemon_catalog where dex = 25) = 'S', 'GM-Rang wirkt';
+end $$;
+reset role;

@@ -19,3 +19,8 @@ export function exists(url: string): Promise<boolean> {
   }
   return p
 }
+
+/** Bild für Anzeige: importiertes/eigenes Bild, sonst HOME-Render */
+export function speciesImage(sp: { dex: number; image_url: string | null; image_shiny_url: string | null }, shiny = false): string {
+  return (shiny ? sp.image_shiny_url : sp.image_url) ?? homeUrl(sp.dex, shiny)
+}
