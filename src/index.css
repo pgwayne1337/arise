@@ -83,3 +83,28 @@ body {
 :root[data-backdrop] textarea {
   text-shadow: none;
 }
+
+/* Fang-Sequenz */
+@keyframes poke-shake {
+  0%, 100% { transform: rotate(0); }
+  20% { transform: rotate(-18deg); }
+  40% { transform: rotate(14deg); }
+  60% { transform: rotate(-8deg); }
+  80% { transform: rotate(4deg); }
+}
+@keyframes poke-pop {
+  0% { transform: scale(0.2); opacity: 0; }
+  70% { transform: scale(1.08); opacity: 1; }
+  100% { transform: scale(1); }
+}
+@keyframes poke-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(250, 204, 21, 0.0); }
+  50% { box-shadow: 0 0 28px 6px rgba(250, 204, 21, 0.65); }
+}
+.poke-shake { animation: poke-shake 0.7s ease-in-out 2; }
+.poke-pop { animation: poke-pop 0.45s ease-out both; }
+.poke-glow { animation: poke-glow 1.6s ease-in-out infinite; }
+.poke-silhouette { filter: brightness(0); opacity: 0.22; }
+@media (prefers-reduced-motion: reduce) {
+  .poke-shake, .poke-pop, .poke-glow { animation: none; }
+}

@@ -36,7 +36,11 @@ export interface Quest {
   intensity_tier: string | null
 }
 
-export interface Track { id: string; category: 'base' | 'combo'; is_hidden: boolean; sort_order: number; unlock_requires: string[] }
+export interface Track {
+  id: string; category: 'base' | 'combo'; is_hidden: boolean; sort_order: number; unlock_requires: string[]
+  /** Angriffselement (Pokémon-Typ), bestimmt fangbare Pokémon und Team-Slot */
+  element: string | null; partner_dex: number | null
+}
 export interface TrackTier {
   track_id: string; tier_code: Exclude<TierCode, ''>; rank_order: number; min_level: number
   gate_title: string; gate_description: string; metric_type: 'manual' | 'weight_avg_7d'; reward_points: number

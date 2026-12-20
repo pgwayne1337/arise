@@ -40,3 +40,15 @@ export function useCry() {
     [enabled, assets, profile],
   )
 }
+
+/** Spielt den Ruf einer Pokémon-Art (aus dem Import), wenn Sounds an sind */
+export function useSpeciesCry() {
+  const [enabled] = useSoundSetting()
+  return useCallback(
+    (sp?: { cry_url: string | null; cry_legacy_url: string | null } | null) => {
+      const url = sp?.cry_url ?? sp?.cry_legacy_url
+      if (enabled && url) playAudio(url, 0.5)
+    },
+    [enabled],
+  )
+}

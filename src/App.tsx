@@ -5,6 +5,7 @@ import { TabBar } from './components/TabBar'
 import { Button } from './components/ui'
 import { AuthProvider, useAuth } from './lib/auth'
 import { GameProvider } from './lib/game'
+import { PokemonProvider } from './pokemon/PokemonProvider'
 import { Body } from './screens/Body'
 import { Home } from './screens/Home'
 import { Login } from './screens/Login'
@@ -54,6 +55,7 @@ function Gate() {
   return (
     <ThemeProvider themeId={profile.active_theme_id} primaryTrackId={profile.primary_track_id} skinEnabled={profile.dynamic_track_skin_enabled}>
       <GameProvider>
+        <PokemonProvider>
         <Backdrop />
         <Routes>
           <Route path="/quest/:id" element={<QuestPlayer />} />
@@ -72,6 +74,7 @@ function Gate() {
           </Route>
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
+        </PokemonProvider>
       </GameProvider>
     </ThemeProvider>
   )

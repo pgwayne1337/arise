@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { TierBadge } from '../components/Emblems'
+import { RewardModal, type Reward } from '../components/RewardModal'
 import { Button, Card, ErrorText, Modal, ProgressBar, SectionTitle, TrackAvatar } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { errorMessage } from '../lib/errors'
@@ -8,6 +9,9 @@ import { useCry } from '../lib/sound'
 import { isTrackUnlocked, trackLevel } from '../lib/selectors'
 import { supabase } from '../lib/supabase'
 import type { Track, TrackTier } from '../lib/types'
+import { PlayerDex } from '../pokemon/PlayerDex'
+import type { CatchResult } from '../pokemon/PokemonProvider'
+import { TeamView } from '../pokemon/TeamView'
 import { useTheme } from '../theme/ThemeProvider'
 
 export function Progress() {
@@ -17,17 +21,19 @@ export function Progress() {
   const cry = useCry()
   const [gate, setGate] = useState<{ track: Track; tier: TrackTier } | null>(null)
   const [error, setError] = useState('')
-  const [msg, setMsg] = useState('')
+  const [gateReward, setGateReward] = useState<{ reward: Reward; title: string } | null>(null)
+  const [view, setView] = useState<'team' | 'dex' | 'areas'>('team')
 
   async function passGate() {
     if (!gate) return
     setError('')
     const { data, error } = await supabase.rpc('pass_gate', { p_track_id: gate.track.id })
     if (error) return setError(errorMessage(error))
-    const r = data as { tier: string; points: number }
-    cry(gate.track.id)
+    const r = data as { tier: string; points: number; catch: CatchResult | null }
+    // Mit Fang spielt die Fang-Sequenz den Ruf
+    if (!r.catch) cry(gate.track.id)
     setGate(null)
-    setMsg(`${t('boss_gate_pass')}: ${theme.tierNames[r.tier]} · +${r.points} ${t('currency_short')}`)
+    setGateReward({ title: `${t('boss_gate_pass')}: ${theme.tierNames[r.tier]}`, reward: { points: r.points, xp: {}, catch: r.catch } })
     void game.refresh()
   }
 
@@ -35,10 +41,17 @@ export function Progress() {
 
   return (
     <div>
-      <h1 className="font-display text-2xl font-black mb-1">{t('tab_progress')}</h1>
-      {msg && <Card className="mb-3 !bg-[color-mix(in_srgb,var(--t-accent)_20%,var(--t-surface))]"><p className="font-semibold">{msg}</p></Card>}
+      <h1 className="font-display text-2xl font-black mb-2">{t('tab_progress')}</h1>
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-full bg-surface border border-line">
+        {([['team', 'Team'], ['dex', 'Pokédex'], ['areas', 'Bereiche']] as const).map(([k, label]) => (
+          <button key={k} onClick={() => setView(k)}
+            className={`py-1.5 rounded-full text-sm font-semibold ${view === k ? 'bg-primary text-on-primary' : 'text-fg'}`}>{label}</button>
+        ))}
+      </div>
+      {view === 'team' && <TeamView />}
+      {view === 'dex' && <PlayerDex />}
 
-      {(['base', 'combo'] as const).map((cat) => (
+      {view === 'areas' && (['base', 'combo'] as const).map((cat) => (
         <div key={cat}>
           <SectionTitle>{cat === 'base' ? 'Basis' : 'Spezial-Entwicklungen'}</SectionTitle>
           {game.tracks.filter((tr) => tr.category === cat).map((tr) => {
@@ -109,6 +122,7 @@ export function Progress() {
         </div>
       ))}
 
+      <RewardModal reward={gateReward?.reward ?? null} title={gateReward?.title} onClose={() => setGateReward(null)} />
       <Modal open={Boolean(gate)} title={`${t('boss_gate')}: ${gate ? theme.tierNames[gate.tier.tier_code] : ''}`} onClose={() => setGate(null)}>
         <p>{gate?.tier.gate_description}</p>
         <p className="text-sm text-muted mt-2">Bestätige nur, wenn du es wirklich geschafft hast.</p>

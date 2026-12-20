@@ -7,10 +7,12 @@ import { useAuth } from '../lib/auth'
 import { WEEKDAYS, addDays, mondayOf, todayLocal } from '../lib/date'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
-import { useCry } from '../lib/sound'
+import { useCry, useSpeciesCry } from '../lib/sound'
 import { questMatchesTrack, trackLevel } from '../lib/selectors'
 import { supabase } from '../lib/supabase'
 import type { Quest } from '../lib/types'
+import { usePokemon } from '../pokemon/PokemonProvider'
+import { PokeImg, PokeLevelBar, RankBadge } from '../pokemon/ui'
 import { useTheme } from '../theme/ThemeProvider'
 
 const ORDER_STATUS: Record<string, string> = { ordered: 'Bestellt', planned: 'Eingeplant', cooking: 'Wird gekocht' }
@@ -18,8 +20,10 @@ const ORDER_STATUS: Record<string, string> = { ordered: 'Bestellt', planned: 'Ei
 export function Home() {
   const { profile } = useAuth()
   const game = useGame()
-  const { t, trackName, trackColor, skinLabel, theme } = useTheme()
+  const { t, trackName, trackSubtitle, trackColor, skinLabel, theme } = useTheme()
   const cry = useCry()
+  const speciesCry = useSpeciesCry()
+  const poke = usePokemon()
   const [reward, setReward] = useState<Reward | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -31,6 +35,8 @@ export function Home() {
 
   const mainId = profile?.primary_track_id ?? null
   const mainTrack = game.tracks.find((tr) => tr.id === mainId)
+  const mainMon = mainId && poke.team[mainId] ? poke.mine[poke.team[mainId]] : undefined
+  const mainSp = mainMon ? poke.species[mainMon.dex] : undefined
   const lvl = mainId ? trackLevel(game.progress, mainId, game.config?.xp_exponent) : null
   const today = todayLocal()
   const monday = mondayOf(today)
@@ -69,7 +75,21 @@ export function Home() {
       </header>
 
       <Card>
-        {mainId && lvl ? (
+        {mainId && lvl && mainSp && mainMon ? (
+          <div className="flex gap-4 items-center">
+            <button type="button" aria-label={`${mainSp.name_de} rufen`} className={`shrink-0 rounded-card transition-transform active:scale-90 ${mainMon.show_shiny ? 'poke-glow' : ''}`}
+              onClick={() => speciesCry(mainSp)}>
+              <PokeImg sp={mainSp} size={96} shiny={mainMon.show_shiny} />
+            </button>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs uppercase tracking-wide text-muted">Main · {trackSubtitle(mainId) || trackName(mainId)}</p>
+              <p className="font-display text-xl font-bold flex items-center gap-2">{mainSp.name_de} <RankBadge rank={mainMon.best_rank} /></p>
+              <div className="mt-1"><PokeLevelBar p={mainMon} /></div>
+              <p className="text-xs text-muted mt-2">Bereich Level {lvl.level} · {theme.tierNames[lvl.tier]}</p>
+              <div className="mt-1"><ProgressBar value={lvl.progress} color={trackColor(mainId)} /></div>
+            </div>
+          </div>
+        ) : mainId && lvl ? (
           <div className="flex gap-4 items-center">
             <button type="button" aria-label={`${trackName(mainId)} rufen`} className="transition-transform active:scale-90" onClick={() => cry(mainId)}>
               <TrackAvatar name={trackName(mainId)} color={trackColor(mainId)} size={64} image={game.assets[mainId]} trackId={mainId} />
@@ -169,7 +189,7 @@ export function Home() {
       {suggestions.map((q) => <QuestRow key={q.id} quest={q} />)}
       <Link to="/quests" className="block text-center text-primary font-semibold mt-2">Alle {t('quests')}</Link>
 
-      <RewardModal reward={reward} onClose={() => setReward(null)} />
+      <RewardModal reward={reward} onClose={() => setReward(null)} fighterLabel="Main-Pokémon" />
       <Modal open={Boolean(game.lastSync)} title={game.lastSync?.freezes_used ? `${t('streak_freeze')} eingesetzt` : 'Serie unterbrochen'} onClose={game.clearSync}>
         {game.lastSync?.freezes_used ? (
           <p>Dein {t('streak_freeze')} hat deine Serie geschützt ({game.lastSync.freezes_used}×). Im {t('shop')} kannst du nachkaufen.</p>
@@ -187,14 +207,31 @@ export function Home() {
 
 export function QuestRow({ quest }: { quest: Quest }) {
   const { trackColor } = useTheme()
+  const { encounters, species, mine, team } = usePokemon()
+  const { profile } = useAuth()
   const mainTrack = Object.entries(quest.track_xp_splits_json ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0]
+  const enc = encounters[quest.id]
+  const sp = enc ? species[enc.dex] : undefined
+  const owned = sp ? mine[sp.dex] : undefined
+  // Angreifer: Team-Slot des Quest-Bereichs, sonst Main
+  const fighterDex = team[quest.recommended_track_ids?.[0] ?? ''] ?? (profile?.primary_track_id ? team[profile.primary_track_id] : undefined)
+  const fsp = fighterDex ? species[fighterDex] : undefined
   return (
     <Link to={`/quest/${quest.id}`}>
       <Card className="mb-2 flex items-center gap-3">
         <div className="w-1.5 self-stretch rounded-full" style={{ background: mainTrack ? trackColor(quest.recommended_track_ids?.[0] ?? mainTrack) : undefined }} />
-        <div className="flex-1">
+        {sp && <PokeImg sp={sp} size={48} thumb />}
+        <div className="flex-1 min-w-0">
           <p className="font-semibold">{quest.title}</p>
           <p className="text-xs text-muted">{quest.est_duration_min} Min. · {quest.total_xp} XP</p>
+          {sp && (
+            <p className="text-xs mt-0.5 flex items-center gap-1.5 flex-wrap">
+              {fsp && <span className="text-muted">{fsp.name_de} gegen</span>}
+              <span className="font-semibold">{sp.name_de}</span>
+              {owned ? <span className="text-muted">gefangen</span> : <span className="font-bold text-primary">NEU</span>}
+              {enc?.shiny_chance && <span className="text-amber-600 font-semibold">Shiny-Chance</span>}
+            </p>
+          )}
         </div>
         <span className="font-display font-bold text-primary tabular">+{quest.base_points}</span>
       </Card>

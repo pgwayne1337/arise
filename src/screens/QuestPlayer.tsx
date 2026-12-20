@@ -6,9 +6,12 @@ import { Button, Card, ErrorText, Modal } from '../components/ui'
 import { formatDuration } from '../lib/date'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
-import { useCry } from '../lib/sound'
+import { useAuth } from '../lib/auth'
+import { useCry, useSpeciesCry } from '../lib/sound'
 import { supabase } from '../lib/supabase'
 import type { Exercise, Quest, Segment } from '../lib/types'
+import { usePokemon } from '../pokemon/PokemonProvider'
+import { PokeImg, TypeBadges } from '../pokemon/ui'
 import { useTheme } from '../theme/ThemeProvider'
 
 const KIND_LABEL = { warmup: 'Aufwärmen', work: 'Belastung', rest: 'Pause', cooldown: 'Cool-down' }
@@ -38,6 +41,9 @@ export function QuestPlayer() {
   const nav = useNavigate()
   const game = useGame()
   const cry = useCry()
+  const speciesCry = useSpeciesCry()
+  const { profile } = useAuth()
+  const poke = usePokemon()
   const { t, trackName } = useTheme()
   const [quest, setQuest] = useState<Quest | null>(null)
   const [index, setIndex] = useState(-1) // -1 = Übersicht
@@ -67,6 +73,14 @@ export function QuestPlayer() {
       }
     })
   }, [id])
+
+  // Begegnung und kämpfendes Pokémon (Team-Slot des Quest-Bereichs, sonst Main)
+  const enc = quest ? poke.encounters[quest.id] : undefined
+  const encSp = enc ? poke.species[enc.dex] : undefined
+  const fightTrack = quest?.recommended_track_ids?.[0] ?? null
+  const fighterDex = (fightTrack && poke.team[fightTrack]) || (profile?.primary_track_id ? poke.team[profile.primary_track_id] : undefined)
+  const fighter = fighterDex ? poke.mine[fighterDex] : undefined
+  const fighterSp = fighterDex ? poke.species[fighterDex] : undefined
 
   const guideFor = (sg: Segment | undefined) => (sg?.exercises ?? []).map((x) => exercises[x]).filter(Boolean)
 
@@ -106,7 +120,9 @@ export function QuestPlayer() {
     navigator.wakeLock?.request('screen').then((l) => (wakeLock.current = l)).catch(() => {})
     goTo(0)
     run(0)
-    cry()
+    // Ruf des kämpfenden Pokémon, sonst der des Bereichs
+    if (fighterSp?.cry_url || fighterSp?.cry_legacy_url) speciesCry(fighterSp)
+    else cry(fightTrack)
   }
 
   useEffect(() => () => void wakeLock.current?.release().catch(() => {}), [])
@@ -145,7 +161,8 @@ export function QuestPlayer() {
     if (error) return setError(errorMessage(error))
     const r = data as Reward
     setReward(r)
-    cry(r.unlocked?.[0])
+    // Mit Fang spielt die Fang-Sequenz den Ruf des gefangenen Pokémon
+    if (!r.catch) cry(r.unlocked?.[0])
     void game.refresh()
   }
 
@@ -163,6 +180,29 @@ export function QuestPlayer() {
             <span key={k} className="text-xs px-2 py-1 rounded-full bg-line">{trackName(k)} {v} %</span>
           ))}
         </div>
+        {encSp && (
+          <Card className="mt-4 flex items-center gap-3">
+            <button type="button" onClick={() => speciesCry(encSp)} aria-label={`${encSp.name_de} rufen`} className="shrink-0 transition-transform active:scale-95">
+              <PokeImg sp={encSp} size={96} />
+            </button>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs uppercase tracking-wide text-muted">Wildes Pokémon</p>
+              <p className="font-display text-lg font-bold flex items-center gap-2">{encSp.name_de}</p>
+              <p className="flex items-center gap-2"><TypeBadges sp={encSp} small /><span className="text-xs text-muted">Seltenheit {encSp.rank}</span></p>
+              <p className="text-xs mt-1">
+                {poke.mine[encSp.dex] ? <span className="text-muted">Schon gefangen ({poke.mine[encSp.dex].caught_count}×)</span> : <span className="font-bold text-primary">Neu im Pokédex</span>}
+                {enc?.shiny_chance && <span className="text-amber-600 font-semibold"> · Shiny-Chance 10 %</span>}
+              </p>
+              <p className="text-xs text-muted mt-1">Schaffst du das Training, fängst du es.</p>
+            </div>
+          </Card>
+        )}
+        {fighterSp && fighter && (
+          <p className="text-sm mt-2 flex items-center gap-2">
+            <PokeImg sp={fighterSp} size={28} thumb />
+            <span>Es kämpft <b>{fighterSp.name_de}</b> (Lv. {fighter.level}/{fighter.max_level}) und bekommt die XP.</span>
+          </p>
+        )}
         <Card className="mt-4 max-h-[45vh] overflow-y-auto">
           {segments.map((s, i) => (
             <div key={i} className="flex justify-between py-1 text-sm border-b border-line last:border-0">
