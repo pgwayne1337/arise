@@ -7,6 +7,7 @@ import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
 import { supabase } from '../lib/supabase'
 import type { Exercise, ThemeAsset } from '../lib/types'
+import { TypeBackground } from '../pokemon/TypeBackground'
 import { THEMES } from '../theme/ThemeProvider'
 
 export async function uploadImage(path: string, file: File): Promise<string> {
@@ -125,9 +126,9 @@ export function ThemeImages() {
 
       <SectionTitle>Bewegte Hintergründe</SectionTitle>
       <p className="text-sm text-muted mb-1">
-        Ohne Upload zeigt die App automatisch einen ruhigen Element-Hintergrund (Verlauf, Licht, langsame Partikel) zum Hauptfokus.
-        Ein Upload ersetzt ihn: GIF, WebP oder MP4/WebM. Gezeigt wird der Hintergrund zum Hauptfokus der Spielerin, sonst der Basis-Hintergrund.
-        Entfernen bringt den automatischen Hintergrund zurück.
+        Die App zeigt automatisch einen ruhigen Element-Hintergrund (Verlauf, Licht, langsame Partikel) zum Hauptfokus.
+        Ein Upload (GIF, WebP, PNG/JPG oder MP4/WebM) liegt darunter, die Effekte und ein leichter Farbfilter im Element darüber.
+        Gezeigt wird der Hintergrund zum Hauptfokus der Spielerin, sonst der Basis-Hintergrund.
         MP4 ist bei gleicher Animation meist 5–10× kleiner als GIF und schont Datenvolumen und Akku.
       </p>
       <p className="text-sm text-muted mb-3">
@@ -145,14 +146,15 @@ export function ThemeImages() {
           return (
             <Card key={key}>
               <p className="font-semibold">{s.name}</p>
-              <div className="relative mt-2 h-40 overflow-hidden rounded-lg border border-line" style={{ background: bg }}>
-                {assets[key] && <div className="absolute inset-0"><BackdropMedia url={assets[key]} strength={value} /></div>}
-                <div className="relative p-3" style={{ color: text, textShadow: assets[key] ? haloShadow(bg) : undefined }}>
+              <TypeBackground element={game.tracks.find((tr) => tr.id === s.key)?.element ?? 'normal'} calm showPlatform={false}
+                className="mt-2 h-40 rounded-lg border border-line"
+                media={assets[key] ? <BackdropMedia url={assets[key]} strength={value} /> : undefined}>
+                <div className="p-3" style={{ color: text, textShadow: haloShadow(bg) }}>
                   <p className="font-bold">Überschrift</p>
-                  <p className="text-xs" style={{ color: assets[key] ? `color-mix(in srgb, ${text} 70%, ${muted})` : muted }}>Nebentext zum Lesen</p>
+                  <p className="text-xs" style={{ color: `color-mix(in srgb, ${text} 70%, ${muted})` }}>Nebentext zum Lesen</p>
                   <div className="mt-2 rounded-lg p-2 text-xs" style={{ background: surface, textShadow: 'none' }}>Karte bleibt deckend</div>
                 </div>
-              </div>
+              </TypeBackground>
               <div className="flex gap-2 mt-2 items-center">
                 <FilePick accept="image/gif,image/webp,image/png,image/jpeg,video/mp4,video/webm" onFile={(f) => upload(key, f)}
                   label={busy === key ? 'Lädt …' : assets[key] ? 'Ersetzen' : 'Datei wählen'} />

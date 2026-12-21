@@ -42,7 +42,7 @@ export function BackdropMedia({ url, strength, className = '' }: { url: string; 
 }
 
 /**
- * Bewegter Hintergrund passend zum Element des Hauptfokus: hochgeladenes GIF/Video oder automatisch (TypeBackground).
+ * Bewegter Hintergrund passend zum Element des Hauptfokus: Element-Effekte (TypeBackground), optional über einem hochgeladenen Bild/GIF/Video.
  * Lesbarkeit (index.css, html[data-backdrop]): Karten und Tab-Leiste bleiben deckend, Text außerhalb
  * von Boxen bekommt einen Rand in Hintergrundfarbe, randlose Buttons eine Füllung, graue Texte werden dunkler.
  */
@@ -54,7 +54,7 @@ export function Backdrop() {
 
   const track = profile?.dynamic_track_skin_enabled ? profile.primary_track_id : null
   const key = track && assets[`bg_${track}`] ? `bg_${track}` : 'bg_base'
-  // Hochgeladenes GIF/Video hat Vorrang, sonst automatischer Element-Hintergrund (ruhige CSS-Variante)
+  // Ruhiger Element-Hintergrund (CSS); ein hochgeladenes Bild/GIF/Video liegt unter den Effekten
   const url = assets[key]
   const element = (track && tracks.find((tr) => tr.id === track)?.element) || 'normal'
   const active = Boolean(enabled && !pathname.startsWith('/admin'))
@@ -69,9 +69,8 @@ export function Backdrop() {
   if (!active) return null
   return (
     <div aria-hidden className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
-      {url
-        ? <BackdropMedia key={url} url={url} strength={assetStrength[key] ?? BACKDROP_DEFAULT} />
-        : <TypeBackground element={element} calm showPlatform={false} className="w-full h-full" />}
+      <TypeBackground element={element} calm showPlatform={false} className="w-full h-full"
+        media={url ? <BackdropMedia key={url} url={url} strength={assetStrength[key] ?? BACKDROP_DEFAULT} /> : undefined} />
     </div>
   )
 }

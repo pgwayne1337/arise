@@ -55,10 +55,12 @@ const STARS = [{ x: 18, y: 22, d: 0 }, { x: 78, y: 16, d: 0.7 }, { x: 88, y: 52,
 export type Element = keyof typeof GRADIENT | 'neutral'
 
 /** Element-Hintergrund für Pokémon: Verlauf, Lichtfleck, Strahlen, Partikel, optional Shiny-Glitzer und Plattform */
-export function TypeBackground({ element, isShiny = false, showPlatform = true, calm = false, className = '', style, children }: {
+export function TypeBackground({ element, isShiny = false, showPlatform = true, calm = false, media, className = '', style, children }: {
   element: string | null | undefined; isShiny?: boolean; showPlatform?: boolean
   /** Ruhige Vollbild-Variante: sanfterer Verlauf, weniger und langsamere Partikel, Licht von oben */
   calm?: boolean
+  /** Bild/GIF/Video als unterste Ebene; der Element-Verlauf liegt dann als leichter Farbfilter darüber */
+  media?: ReactNode
   className?: string; style?: CSSProperties; children?: ReactNode
 }) {
   const el = element && GRADIENT[element] ? element : 'normal'
@@ -72,6 +74,13 @@ export function TypeBackground({ element, isShiny = false, showPlatform = true, 
   return (
     <div className={`relative overflow-hidden isolate ${calm ? 'tb-calm' : ''} ${className}`}
       style={{ background: gradient, ...style }}>
+      {media && (
+        <>
+          <div className="absolute inset-0 pointer-events-none">{media}</div>
+          {/* Farbfilter im Element, damit Bild und Effekte zusammenpassen */}
+          <div className="absolute inset-0 pointer-events-none" style={{ background: gradient, opacity: dark ? 0.4 : 0.3 }} />
+        </>
+      )}
       {/* Lichtfleck im oberen Drittel */}
       <div className="absolute inset-0 pointer-events-none"
         style={{ background: calm
