@@ -17,6 +17,9 @@ export interface Profile {
 
 export interface Segment { label: string; seconds: number; kind: 'warmup' | 'work' | 'rest' | 'cooldown'; exercises?: string[] }
 
+export type QuestRating = 'too_hard' | 'disliked'
+export interface QuestFeedback { rating: QuestRating; from_rank: string; created_at: string }
+
 export interface Quest {
   id: string
   title: string
@@ -37,6 +40,8 @@ export interface Quest {
   /** Freigabe durch den GM, active folgt daraus */
   approval: 'open' | 'approved' | 'rejected'
   needs_check: boolean
+  /** Letzte Bewertungen der Spielerin (nur im GM-Bereich geladen) */
+  quest_feedback?: QuestFeedback[]
   /** Ab diesem Rang spielbar */
   min_tier_code: Exclude<TierCode, ''>
   weekly_category: string | null

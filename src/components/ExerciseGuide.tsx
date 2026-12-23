@@ -10,6 +10,12 @@ export function ExerciseBody({ exercises, compact = false }: { exercises: Exerci
   const images = ex ? (ex.custom_image_url ? [ex.custom_image_url] : ex.image_urls) : []
   const key = exercises.map((e) => e.id).join(',')
 
+  // Alle Fotos des Abschnitts vorladen, damit beim Wechsel nie das alte Bild stehen bleibt
+  useEffect(() => {
+    for (const e of exercises) for (const url of e.custom_image_url ? [e.custom_image_url] : e.image_urls) new Image().src = url
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+
   // Neues Segment: zurück auf die erste Übung
   useEffect(() => {
     setIdx(0)
@@ -37,7 +43,7 @@ export function ExerciseBody({ exercises, compact = false }: { exercises: Exerci
         </div>
       )}
       {images.length > 0 && (
-        <img src={images[frame % images.length]} alt={ex.name}
+        <img key={images[frame % images.length]} src={images[frame % images.length]} alt={ex.name}
           className={`w-full object-contain rounded-lg bg-white mb-2 ${compact ? 'max-h-[28vh]' : 'max-h-56'}`} />
       )}
       <ol className={`list-decimal pl-5 space-y-0.5 ${compact ? 'text-sm' : 'text-sm'}`}>

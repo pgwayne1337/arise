@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { ExerciseBody, ExerciseGuide } from '../components/ExerciseGuide'
+import { QuestRating } from '../components/QuestRating'
 import { RewardModal, type Reward } from '../components/RewardModal'
 import { Button, Card, ErrorText, Modal } from '../components/ui'
 import { formatDuration } from '../lib/date'
@@ -11,7 +12,7 @@ import { isQuestUnlocked } from '../lib/selectors'
 import { useCry, useSpeciesCry } from '../lib/sound'
 import { supabase } from '../lib/supabase'
 import { youtubeEmbedUrl, youtubeUrl } from '../lib/youtube'
-import type { Exercise, Quest, Segment } from '../lib/types'
+import type { Exercise, Quest, QuestRating as Rating, Segment } from '../lib/types'
 import { usePokemon } from '../pokemon/PokemonProvider'
 import { PokeImg, TypeBadges } from '../pokemon/ui'
 import { useTheme } from '../theme/ThemeProvider'
@@ -60,6 +61,7 @@ export function QuestPlayer() {
   const [done, setDone] = useState(false)
   const [reward, setReward] = useState<Reward | null>(null)
   const [error, setError] = useState('')
+  const [rating, setRating] = useState<Rating | null>(null)
   const [confirmExit, setConfirmExit] = useState(false)
   const [exercises, setExercises] = useState<Record<string, Exercise>>({})
   const [guide, setGuide] = useState<Exercise[] | null>(null)
@@ -172,6 +174,18 @@ export function QuestPlayer() {
     void game.refresh()
   }
 
+  /** Bewertung (falls gewählt) speichern und zur Startseite */
+  async function leave(r: Rating | null) {
+    if (quest && r) {
+      setError('')
+      const { error } = await supabase.rpc('rate_quest', { p_quest_id: quest.id, p_rating: r })
+      if (error) return setError(errorMessage(error))
+    }
+    nav('/')
+  }
+  // Eigene Aufgaben des GM sind einmalig und werden nicht bewertet
+  const canRate = !preview && quest?.is_custom === false
+
   if (!quest) return <div className="p-6 text-muted">Lade …</div>
 
   if (index < 0) {
@@ -265,7 +279,8 @@ export function QuestPlayer() {
           {preview ? (
             <>
               <p className="text-sm mt-4">Hier holt die Spielerin ihre Belohnung ab: +{quest.base_points} {t('currency_short')} und {quest.total_xp} XP.</p>
-              <Button className="mt-6 px-8 py-4 text-lg" onClick={() => nav(-1)}>Zurück zur Liste</Button>
+              <div className="w-full max-w-sm"><QuestRating value={rating} onChange={setRating} /></div>
+              <Button className="mt-4 px-8 py-4 text-lg" onClick={() => nav(-1)}>Zurück zur Liste</Button>
             </>
           ) : (
             <Button className="mt-6 px-8 py-4 text-lg" onClick={finish} disabled={Boolean(reward)}>Belohnung abholen</Button>
@@ -320,8 +335,11 @@ export function QuestPlayer() {
           <Button variant="ghost" className="flex-1" onClick={() => setConfirmExit(false)}>Weitermachen</Button>
           <Button variant="danger" className="flex-1" onClick={() => nav('/')}>Abbrechen</Button>
         </div>
+        {canRate && <button className="w-full mt-3 py-2 text-sm font-semibold text-primary" onClick={() => leave('too_hard')}>Abbrechen, weil es zu schwer ist</button>}
+        <ErrorText>{error}</ErrorText>
       </Modal>
-      <RewardModal reward={reward} onClose={() => nav('/')} />
+      <RewardModal reward={reward} onClose={() => void leave(rating)}
+        footer={canRate && <><QuestRating value={rating} onChange={setRating} /><ErrorText>{error}</ErrorText></>} />
       {guide && <ExerciseGuide exercises={guide} onClose={() => setGuide(null)} />}
     </div>
   )

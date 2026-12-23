@@ -46,7 +46,7 @@ export function TrainingAdmin() {
 
   const load = useCallback(async () => {
     const [{ data, error }, ex] = await Promise.all([
-      supabase.from('quests').select('*').eq('is_custom', false).order('est_duration_min').order('title'),
+      supabase.from('quests').select('*, quest_feedback(rating, from_rank, created_at)').eq('is_custom', false).order('est_duration_min').order('title'),
       supabase.from('exercises').select('*'),
     ])
     if (error || ex.error) return setError(errorMessage(error ?? ex.error))
@@ -95,12 +95,23 @@ export function TrainingAdmin() {
     return [...(noGuide.length ? [`Ohne Anleitung: ${noGuide.join('; ')}`] : []), ...(noImage.length ? [`Ohne Bild: ${noImage.join('; ')}`] : [])]
   }
 
+  const lastFeedback = (q: Quest) => [...(q.quest_feedback ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at))[0]
+  const feedbackText = (q: Quest) => {
+    const f = lastFeedback(q)
+    if (!f) return null
+    const date = new Date(f.created_at).toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' })
+    return f.rating === 'too_hard' ? `Spielerin am ${date}: zu schwer (war Rang ${f.from_rank}, jetzt Rang ${q.min_tier_code})` : `Spielerin am ${date}: gefällt ihr nicht`
+  }
+  // Rückmeldungen stehen oben, sonst gehen sie zwischen den offenen Trainings unter
+  const flagged = approval === 'approved' ? [] : shown.filter(lastFeedback)
+
   const row = (q: Quest) => (
     <div key={q.id} id={`training-${q.id}`}>
     <Card className="mb-2">
       <p className="font-semibold">{q.title}</p>
       <p className="text-xs text-muted">{q.description}</p>
       <p className="text-xs text-muted">{q.est_duration_min} Min. · {INTENSITY[q.intensity_tier ?? ''] ?? 'mittel'} · {q.base_points} Punkte</p>
+      {feedbackText(q) && <p className="text-xs font-semibold text-primary mt-1">{feedbackText(q)}</p>}
       {q.needs_check && <p className="text-xs font-semibold mt-1">Inhalt nach Titel unklar, bitte genau ansehen.</p>}
       {gaps(q).map((g) => <p key={g} className="text-xs mt-1">{g}</p>)}
       <div className="flex flex-wrap items-center gap-2 mt-2">
@@ -124,8 +135,9 @@ export function TrainingAdmin() {
       <Chips<'all' | Kind> value={kind} onChange={setParam('kind')} options={[['all', 'Alle Arten'], ...KINDS]} />
       <ErrorText>{error}</ErrorText>
       {shown.length === 0 && <p className="text-muted mt-3">Keine Trainings in dieser Auswahl.</p>}
+      {flagged.length > 0 && <section><SectionTitle>Rückmeldungen ({flagged.length})</SectionTitle>{flagged.map(row)}</section>}
       {RANKS.flatMap((r) => areas.flatMap((a) => KINDS.map(([k, kindLabel]) => {
-        const group = shown.filter((q) => q.min_tier_code === r && q.recommended_track_ids[0] === a && kindOf(q) === k)
+        const group = shown.filter((q) => !flagged.includes(q) && q.min_tier_code === r && q.recommended_track_ids[0] === a && kindOf(q) === k)
         if (group.length === 0) return null
         return (
           <section key={`${r}-${a}-${k}`}>

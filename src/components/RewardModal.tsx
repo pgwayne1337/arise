@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useSpeciesCry } from '../lib/sound'
 import { MAX_LEVEL } from '../pokemon/meta'
 import { usePokemon, type CatchResult, type FighterResult } from '../pokemon/PokemonProvider'
@@ -19,8 +19,8 @@ export interface Reward {
 }
 
 /** Belohnung: erst die Fang-Sequenz (falls gefangen), dann Münzen, XP und Kampf-Pokémon */
-export function RewardModal({ reward, onClose, title = 'Geschafft!', fighterLabel = 'Kampf-Pokémon' }: {
-  reward: Reward | null; onClose: () => void; title?: string; fighterLabel?: string
+export function RewardModal({ reward, onClose, title = 'Geschafft!', fighterLabel = 'Kampf-Pokémon', footer }: {
+  reward: Reward | null; onClose: () => void; title?: string; fighterLabel?: string; footer?: ReactNode
 }) {
   const [step, setStep] = useState<'catch' | 'summary'>('summary')
   useEffect(() => setStep(reward?.catch ? 'catch' : 'summary'), [reward])
@@ -28,7 +28,7 @@ export function RewardModal({ reward, onClose, title = 'Geschafft!', fighterLabe
   if (step === 'catch' && reward.catch) {
     return <CatchStep c={reward.catch} onNext={() => setStep('summary')} />
   }
-  return <Summary reward={reward} onClose={onClose} title={title} fighterLabel={fighterLabel} />
+  return <Summary reward={reward} onClose={onClose} title={title} fighterLabel={fighterLabel} footer={footer} />
 }
 
 function CatchStep({ c, onNext }: { c: CatchResult; onNext: () => void }) {
@@ -90,7 +90,7 @@ function Ball() {
   )
 }
 
-function Summary({ reward, onClose, title, fighterLabel }: { reward: Reward; onClose: () => void; title: string; fighterLabel: string }) {
+function Summary({ reward, onClose, title, fighterLabel, footer }: { reward: Reward; onClose: () => void; title: string; fighterLabel: string; footer?: ReactNode }) {
   const { t, trackName, trackSubtitle, trackColor } = useTheme()
   const { species } = usePokemon()
   const f = reward.fighter
@@ -137,6 +137,7 @@ function Summary({ reward, onClose, title, fighterLabel }: { reward: Reward; onC
           ))}
         </div>
       )}
+      {footer}
       <Button className="w-full mt-5" onClick={onClose}>Weiter</Button>
     </Modal>
   )

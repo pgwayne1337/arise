@@ -102,7 +102,7 @@ for (const x of questsWithExercises) {
     ${q(x.weekly_category)}, ${q(x.intensity_tier)}, ${q(x.patterns)}, ${q([x.track])}, ${q(x.video ?? null)}, ${q(Boolean(x.review))})
   on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
     segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
-    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    base_points = excluded.base_points, min_tier_code = coalesce(quests.rank_override, excluded.min_tier_code), weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
     movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id, needs_check = excluded.needs_check;`)
 }
 // Pokémon-Stammdaten: nur Quellfelder aktualisieren, GM-Felder und Bilder bleiben unberührt
