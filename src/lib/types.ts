@@ -73,9 +73,11 @@ export interface ShopItem {
 
 export type OrderStatus = 'ordered' | 'planned' | 'cooking' | 'completed' | 'cancelled'
 export interface Order {
-  id: string; user_id: string; item_id: string; points_paid: number; status: OrderStatus
+  id: string; user_id: string; item_id: string | null; points_paid: number; status: OrderStatus
   kcal_snapshot: number | null; title_snapshot: string; note: string | null; created_at: string; updated_at: string
 }
+
+export interface MealWish { id: string; user_id: string; text: string; status: 'open' | 'done'; created_at: string }
 
 export interface AppConfig {
   timezone: string; kcal_factor: number; time_factor: number; price_rounding_step: number; xp_exponent: number

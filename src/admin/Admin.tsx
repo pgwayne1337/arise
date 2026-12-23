@@ -9,7 +9,7 @@ import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
 import { youtubeId } from '../lib/youtube'
 import { supabase } from '../lib/supabase'
-import type { Order, OrderStatus, Profile, ShopItem } from '../lib/types'
+import type { MealWish, Order, OrderStatus, Profile, ShopItem } from '../lib/types'
 import { PokedexAdmin } from './PokedexAdmin'
 import { ExerciseAdmin, FilePick, ThemeImages, uploadImage } from './Media'
 
@@ -23,6 +23,17 @@ export function Admin() {
   const tab = TABS.find((x) => x === params.get('tab')) ?? 'Bestellungen'
   const setTab = (x: (typeof TABS)[number]) => setParams({ tab: x }, { replace: true })
   const [player, setPlayer] = useState<Profile | null>(null)
+  const [wishes, setWishes] = useState<MealWish[]>([])
+
+  const loadWishes = useCallback(async () => {
+    const { data } = await supabase.from('meal_wishes').select('*').eq('status', 'open').order('created_at')
+    setWishes((data ?? []) as MealWish[])
+  }, [])
+  useEffect(() => {
+    void loadWishes()
+    const ch = supabase.channel('wishes-admin').on('postgres_changes', { event: '*', schema: 'public', table: 'meal_wishes' }, () => void loadWishes()).subscribe()
+    return () => void supabase.removeChannel(ch)
+  }, [loadWishes])
 
   useEffect(() => {
     supabase.from('profiles').select('*').eq('role', 'player').limit(1).maybeSingle().then(({ data }) => setPlayer(data as Profile | null))
@@ -36,12 +47,12 @@ export function Admin() {
       </div>
       <div className="flex gap-2 overflow-x-auto pb-3 -mx-4 px-4">
         {TABS.map((x) => (
-          <button key={x} onClick={() => setTab(x)} className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap border ${tab === x ? 'bg-primary text-on-primary border-primary' : 'border-line'}`}>{x}</button>
+          <button key={x} onClick={() => setTab(x)} className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap border ${tab === x ? 'bg-primary text-on-primary border-primary' : 'border-line'}`}>{x}{x === 'Shop' && wishes.length > 0 ? ` (${wishes.length})` : ''}</button>
         ))}
       </div>
       {!player && <Card className="mb-3"><p className="text-sm">Es gibt noch kein Spielerinnen-Konto. Lege es in Supabase unter Authentication an.</p></Card>}
       {tab === 'Bestellungen' && <Orders />}
-      {tab === 'Shop' && <ShopAdmin />}
+      {tab === 'Shop' && <ShopAdmin wishes={wishes} onWishesChanged={loadWishes} />}
       {tab === 'Spielerin' && player && <PlayerAdmin player={player} onSaved={setPlayer} />}
       {tab === 'Quest senden' && player && <AdhocQuest player={player} />}
       {tab === 'Trainings' && <TrainingAdmin />}
@@ -107,10 +118,12 @@ function Orders() {
 const emptyItem = { id: '', type: 'meal', title: '', description: '', image_url: '', calories: '', prep_time_min: '', ingredients: '', manual_price: '', active: true }
 type ItemForm = typeof emptyItem
 
-function ShopAdmin() {
+function ShopAdmin({ wishes, onWishesChanged }: { wishes: MealWish[]; onWishesChanged: () => Promise<void> }) {
   const { config } = useGame()
   const [items, setItems] = useState<ShopItem[]>([])
   const [form, setForm] = useState<ItemForm | null>(null)
+  const [wish, setWish] = useState<MealWish | null>(null) // Wunsch, aus dem das Gericht gerade entsteht
+  const [remove, setRemove] = useState<{ item: ShopItem; openOrders: number } | null>(null)
   const [error, setError] = useState('')
   const load = useCallback(async () => {
     const { data } = await supabase.from('shop_items').select('*').order('sort_order')
@@ -132,6 +145,7 @@ function ShopAdmin() {
     e.preventDefault()
     if (!form) return
     setError('')
+    if (form.type === 'meal' && form.active && !form.calories && !form.manual_price) return setError('Bitte kcal oder einen festen Preis eintragen, sonst wäre das Gericht kostenlos. Für einen Entwurf „Im Shop sichtbar“ ausschalten.')
     const row = {
       type: form.type, title: form.title, description: form.description, image_url: form.image_url || null,
       calories: form.calories ? Number(form.calories) : null, prep_time_min: form.prep_time_min ? Number(form.prep_time_min) : null,
@@ -139,7 +153,45 @@ function ShopAdmin() {
     }
     const res = form.id ? await supabase.from('shop_items').update(row).eq('id', form.id) : await supabase.from('shop_items').insert(row)
     if (res.error) return setError(errorMessage(res.error))
+    if (wish) {
+      const { error } = await supabase.from('meal_wishes').update({ status: 'done' }).eq('id', wish.id)
+      if (error) setError(errorMessage(error))
+      void onWishesChanged()
+    }
+    close()
+    void load()
+  }
+
+  function close() {
     setForm(null)
+    setWish(null)
+  }
+
+  function fromWish(w: MealWish) {
+    setError('')
+    setWish(w)
+    setForm({ ...emptyItem, title: w.text })
+  }
+
+  async function dismissWish(w: MealWish) {
+    setError('')
+    const { error } = await supabase.from('meal_wishes').delete().eq('id', w.id)
+    if (error) return setError(errorMessage(error))
+    void onWishesChanged()
+  }
+
+  async function askRemove(item: ShopItem) {
+    setError('')
+    const { data, error } = await supabase.from('orders').select('id').eq('item_id', item.id).in('status', ['ordered', 'planned', 'cooking'])
+    if (error) return setError(errorMessage(error))
+    setRemove({ item, openOrders: (data ?? []).length })
+  }
+
+  async function confirmRemove() {
+    if (!remove) return
+    const { error } = await supabase.from('shop_items').delete().eq('id', remove.item.id)
+    setRemove(null)
+    if (error) return setError(errorMessage(error))
     void load()
   }
 
@@ -148,6 +200,7 @@ function ShopAdmin() {
     const auto = form.calories || form.prep_time_min ? autoPrice(Number(form.calories || 0), Number(form.prep_time_min || 0), pricing) : null
     return (
       <form onSubmit={save}>
+        {wish && <Card className="mb-3"><p className="text-sm">Wunsch: {wish.text}</p></Card>}
         <Field label="Typ">
           <select className={inputClass} value={form.type} onChange={set('type')} disabled={form.type === 'system_item'}>
             <option value="meal">Gericht</option>
@@ -180,7 +233,7 @@ function ShopAdmin() {
         <label className="flex items-center gap-2 mb-3"><input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} /> Im Shop sichtbar</label>
         <ErrorText>{error}</ErrorText>
         <div className="flex gap-2">
-          <Button type="button" variant="ghost" className="flex-1" onClick={() => setForm(null)}>Abbrechen</Button>
+          <Button type="button" variant="ghost" className="flex-1" onClick={close}>Abbrechen</Button>
           <Button type="submit" className="flex-1">Speichern</Button>
         </div>
       </form>
@@ -189,16 +242,45 @@ function ShopAdmin() {
 
   return (
     <div>
+      {wishes.length > 0 && (
+        <>
+          <SectionTitle>Wünsche ({wishes.length})</SectionTitle>
+          {wishes.map((w) => (
+            <Card key={w.id} className="mb-2">
+              <p className="break-words">{w.text}</p>
+              <p className="text-xs text-muted">{new Date(w.created_at).toLocaleDateString('de-DE')}</p>
+              <div className="flex gap-2 mt-2">
+                <Button className="flex-1 text-sm" onClick={() => fromWish(w)}>Gericht anlegen</Button>
+                <Button variant="ghost" className="text-sm" onClick={() => dismissWish(w)}>Entfernen</Button>
+              </div>
+            </Card>
+          ))}
+          <SectionTitle>Artikel</SectionTitle>
+        </>
+      )}
       <Button className="w-full mb-3" onClick={() => setForm({ ...emptyItem })}>Neuer Artikel</Button>
+      <ErrorText>{error}</ErrorText>
       {items.map((i) => (
-        <Card key={i.id} className={`mb-2 flex justify-between items-center ${i.active ? '' : 'opacity-50'}`}>
+        <Card key={i.id} className={`mb-2 ${i.active ? '' : 'opacity-50'}`}>
           <div>
             <p className="font-semibold">{i.title}</p>
             <p className="text-xs text-muted">{i.type === 'meal' ? `${i.calories ?? '?'} kcal · ${i.prep_time_min ?? '?'} Min.` : i.type}{i.manual_price != null ? ` · ${i.manual_price} P fest` : ''}</p>
           </div>
-          <Button variant="ghost" className="text-sm px-3 py-1" onClick={() => edit(i)}>Bearbeiten</Button>
+          <div className="flex gap-2 mt-2">
+            <Button variant="ghost" className="text-sm px-3 py-1" onClick={() => edit(i)}>Bearbeiten</Button>
+            {i.type !== 'system_item' && <Button variant="ghost" className="text-sm px-3 py-1" onClick={() => askRemove(i)}>Löschen</Button>}
+          </div>
         </Card>
       ))}
+      <Modal open={Boolean(remove)} title={`„${remove?.item.title ?? ''}“ löschen?`} onClose={() => setRemove(null)}>
+        <p>Der Artikel wird samt Zutaten endgültig gelöscht. Bereits gekaufte Bestellungen bleiben erhalten.</p>
+        {remove && remove.openOrders > 0 && <p className="mt-2 font-semibold">Achtung: Dazu {remove.openOrders === 1 ? 'gibt es noch 1 offene Bestellung' : `gibt es noch ${remove.openOrders} offene Bestellungen`}.</p>}
+        <p className="text-sm text-muted mt-2">Nur ausblenden geht über Bearbeiten, Haken bei „Im Shop sichtbar“ entfernen.</p>
+        <div className="flex gap-2 mt-4">
+          <Button variant="ghost" className="flex-1" onClick={() => setRemove(null)}>Abbrechen</Button>
+          <Button variant="danger" className="flex-1" onClick={confirmRemove}>Löschen</Button>
+        </div>
+      </Modal>
     </div>
   )
 }

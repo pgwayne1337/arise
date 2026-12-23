@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
 import { supabase } from '../lib/supabase'
+import { MealWishes } from '../components/MealWishes'
 import type { Order, ShopItem } from '../lib/types'
 import { useTheme } from '../theme/ThemeProvider'
 
@@ -109,6 +110,8 @@ export function Shop() {
         })}
         {visible.length === 0 && <p className="text-muted">Noch nichts im Angebot.</p>}
       </div>
+
+      {filter === 'meal' && <MealWishes />}
 
       <SectionTitle>Meine Bestellungen</SectionTitle>
       {orders.filter((o) => o.title_snapshot && items.find((i) => i.id === o.item_id)?.type !== 'system_item').map((o) => (
