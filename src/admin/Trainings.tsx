@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Button, Card, ErrorText, Modal, SectionTitle } from '../components/ui'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Button, Card, ErrorText, SectionTitle } from '../components/ui'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
 import { supabase } from '../lib/supabase'
-import type { Quest } from '../lib/types'
-import { youtubeUrl } from '../lib/youtube'
+import type { Exercise, Quest } from '../lib/types'
 import { useTheme } from '../theme/ThemeProvider'
 
 type Approval = Quest['approval']
@@ -31,20 +31,40 @@ export function TrainingAdmin() {
   const { trackSubtitle, trackName } = useTheme()
   const { tracks } = useGame()
   const [quests, setQuests] = useState<Quest[] | null>(null)
-  const [approval, setApproval] = useState<Approval>('open')
-  const [rank, setRank] = useState('all')
-  const [track, setTrack] = useState('all')
-  const [kind, setKind] = useState<'all' | Kind>('all')
-  const [detail, setDetail] = useState<Quest | null>(null)
+  const [exercises, setExercises] = useState<Record<string, Exercise>>({})
+  // Filter stehen in der Adresse und überleben so die Vorschau
+  const [params, setParams] = useSearchParams()
+  const nav = useNavigate()
+  const approval = (params.get('approval') ?? 'open') as Approval
+  const rank = params.get('rank') ?? 'all'
+  const track = params.get('track') ?? 'all'
+  const kind = (params.get('kind') ?? 'all') as 'all' | Kind
+  const at = params.get('at')
+  const setParam = (key: string) => (value: string) => setParams((p) => { p.set(key, value); p.delete('at'); return p }, { replace: true })
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
   const load = useCallback(async () => {
-    const { data, error } = await supabase.from('quests').select('*').eq('is_custom', false).order('est_duration_min').order('title')
-    if (error) return setError(errorMessage(error))
+    const [{ data, error }, ex] = await Promise.all([
+      supabase.from('quests').select('*').eq('is_custom', false).order('est_duration_min').order('title'),
+      supabase.from('exercises').select('*'),
+    ])
+    if (error || ex.error) return setError(errorMessage(error ?? ex.error))
+    setExercises(Object.fromEntries(((ex.data ?? []) as Exercise[]).map((e) => [e.id, e])))
     setQuests((data ?? []) as Quest[])
   }, [])
   useEffect(() => void load(), [load])
+
+  // Nach der Vorschau wieder beim selben Training stehen
+  const loaded = quests !== null
+  useEffect(() => {
+    if (loaded && at) document.getElementById(`training-${at}`)?.scrollIntoView({ block: 'center' })
+  }, [loaded, at])
+
+  function preview(q: Quest) {
+    setParams((p) => { p.set('at', q.id); return p }, { replace: true })
+    nav(`/quest/${q.id}`)
+  }
 
   async function decide(list: Quest[], to: Approval) {
     setError('')
@@ -65,32 +85,43 @@ export function TrainingAdmin() {
   // Ohne freigegebenes Rang-E-Training kann die Spielerin in einem Startbereich nichts trainieren
   const missing = tracks.filter((t) => t.category === 'base' && !quests.some((q) => q.approval === 'approved' && q.min_tier_code === 'E' && q.recommended_track_ids[0] === t.id))
 
+  /** Was der Spielerin in einem geführten Training fehlt: Abschnitte ohne Anleitung, Übungen ohne Bild und Video */
+  const gaps = (q: Quest): string[] => {
+    if (q.video_id) return []
+    const segs = q.segments_json.filter((s) => s.kind !== 'rest')
+    const noGuide = [...new Set(segs.filter((s) => !s.exercises?.some((id) => exercises[id])).map((s) => s.label))]
+    const used = [...new Set(segs.flatMap((s) => s.exercises ?? []))].map((id) => exercises[id]).filter(Boolean)
+    const noImage = used.filter((e) => !e.custom_image_url && e.image_urls.length === 0).map((e) => (e.video_url ? `${e.name} (Video vorhanden)` : e.name))
+    return [...(noGuide.length ? [`Ohne Anleitung: ${noGuide.join('; ')}`] : []), ...(noImage.length ? [`Ohne Bild: ${noImage.join('; ')}`] : [])]
+  }
+
   const row = (q: Quest) => (
-    <Card key={q.id} className="mb-2">
+    <div key={q.id} id={`training-${q.id}`}>
+    <Card className="mb-2">
       <p className="font-semibold">{q.title}</p>
       <p className="text-xs text-muted">{q.description}</p>
       <p className="text-xs text-muted">{q.est_duration_min} Min. · {INTENSITY[q.intensity_tier ?? ''] ?? 'mittel'} · {q.base_points} Punkte</p>
       {q.needs_check && <p className="text-xs font-semibold mt-1">Inhalt nach Titel unklar, bitte genau ansehen.</p>}
+      {gaps(q).map((g) => <p key={g} className="text-xs mt-1">{g}</p>)}
       <div className="flex flex-wrap items-center gap-2 mt-2">
-        {q.video_id
-          ? <a href={youtubeUrl(q.video_id)} target="_blank" rel="noreferrer" className="text-sm text-primary font-semibold mr-auto py-1.5">Video ansehen</a>
-          : <button onClick={() => setDetail(q)} className="text-sm text-primary font-semibold mr-auto py-1.5">Ablauf ansehen</button>}
+        <button onClick={() => preview(q)} className="text-sm text-primary font-semibold mr-auto py-1.5">Vorschau</button>
         {q.approval !== 'rejected' && <Button variant="ghost" className="px-3 py-1.5 text-sm" disabled={busy} onClick={() => decide([q], 'rejected')}>Ablehnen</Button>}
         {q.approval !== 'approved' && <Button className="px-3 py-1.5 text-sm" disabled={busy} onClick={() => decide([q], 'approved')}>Freigeben</Button>}
       </div>
     </Card>
+    </div>
   )
 
   return (
     <div>
-      <p className="text-sm text-muted mb-3">Die Spielerin sieht nur freigegebene Trainings.</p>
+      <p className="text-sm text-muted mb-3">Die Spielerin sieht nur freigegebene Trainings. Die Vorschau zeigt den Trainingsbildschirm wie bei ihr.</p>
       {missing.length > 0 && (
         <Card className="mb-3"><p className="text-sm font-semibold">Noch kein Rang-E-Training freigegeben für: {missing.map((t) => areaName(t.id)).join(', ')}</p></Card>
       )}
-      <Chips value={approval} onChange={setApproval} options={APPROVALS.map(([v, l]) => [v, `${l} (${matches.filter((q) => q.approval === v).length})`])} />
-      <Chips value={rank} onChange={setRank} options={[['all', 'Alle Ränge'], ...RANKS.filter((r) => quests.some((q) => q.min_tier_code === r)).map((r): [string, string] => [r, `Rang ${r}`])]} />
-      <Chips value={track} onChange={setTrack} options={[['all', 'Alle Bereiche'], ...areas.map((a): [string, string] => [a, areaName(a)])]} />
-      <Chips<'all' | Kind> value={kind} onChange={setKind} options={[['all', 'Alle Arten'], ...KINDS]} />
+      <Chips value={approval} onChange={setParam('approval')} options={APPROVALS.map(([v, l]) => [v, `${l} (${matches.filter((q) => q.approval === v).length})`])} />
+      <Chips value={rank} onChange={setParam('rank')} options={[['all', 'Alle Ränge'], ...RANKS.filter((r) => quests.some((q) => q.min_tier_code === r)).map((r): [string, string] => [r, `Rang ${r}`])]} />
+      <Chips value={track} onChange={setParam('track')} options={[['all', 'Alle Bereiche'], ...areas.map((a): [string, string] => [a, areaName(a)])]} />
+      <Chips<'all' | Kind> value={kind} onChange={setParam('kind')} options={[['all', 'Alle Arten'], ...KINDS]} />
       <ErrorText>{error}</ErrorText>
       {shown.length === 0 && <p className="text-muted mt-3">Keine Trainings in dieser Auswahl.</p>}
       {RANKS.flatMap((r) => areas.flatMap((a) => KINDS.map(([k, kindLabel]) => {
@@ -106,14 +137,6 @@ export function TrainingAdmin() {
           </section>
         )
       })))}
-      <Modal open={Boolean(detail)} onClose={() => setDetail(null)} title={detail?.title ?? ''}>
-        <ol className="text-sm max-h-[60vh] overflow-y-auto">
-          {detail?.segments_json.map((s, i) => (
-            <li key={i} className="flex justify-between gap-3 py-1 border-b border-line"><span>{s.label}</span><span className="text-muted whitespace-nowrap">{s.seconds >= 60 ? `${Math.round((s.seconds / 60) * 10) / 10}`.replace('.', ',') + ' Min.' : `${s.seconds} Sek.`}</span></li>
-          ))}
-        </ol>
-        <Button className="w-full mt-4" onClick={() => setDetail(null)}>Schließen</Button>
-      </Modal>
     </div>
   )
 }

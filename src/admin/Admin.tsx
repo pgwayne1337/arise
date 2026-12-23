@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Button, Card, ErrorText, Field, Modal, SectionTitle, inputClass } from '../components/ui'
 import { autoPrice } from '../engine/pricing'
 import { TrainingAdmin } from './Trainings'
@@ -18,7 +18,10 @@ const NEXT: Partial<Record<OrderStatus, OrderStatus>> = { ordered: 'planned', pl
 const TABS = ['Bestellungen', 'Shop', 'Spielerin', 'Trainings', 'Quest senden', 'Bilder', 'Übungen', 'Pokédex'] as const
 
 export function Admin() {
-  const [tab, setTab] = useState<(typeof TABS)[number]>('Bestellungen')
+  // Reiter steht in der Adresse, damit man aus der Trainings-Vorschau dorthin zurückkommt
+  const [params, setParams] = useSearchParams()
+  const tab = TABS.find((x) => x === params.get('tab')) ?? 'Bestellungen'
+  const setTab = (x: (typeof TABS)[number]) => setParams({ tab: x }, { replace: true })
   const [player, setPlayer] = useState<Profile | null>(null)
 
   useEffect(() => {

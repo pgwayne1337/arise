@@ -38,6 +38,8 @@ function beep(freq: number, ms: number, delayMs = 0) {
   }
 }
 
+const PreviewNote = () => <p className="text-xs font-semibold text-center rounded-full border border-line bg-surface py-1.5 mb-2">Vorschau, es wird nichts gebucht</p>
+
 export function QuestPlayer() {
   const { id } = useParams()
   const nav = useNavigate()
@@ -45,6 +47,8 @@ export function QuestPlayer() {
   const cry = useCry()
   const speciesCry = useSpeciesCry()
   const { profile } = useAuth()
+  // Der GM sieht denselben Bildschirm wie die Spielerin, gebucht wird nichts
+  const preview = profile?.role === 'admin'
   const poke = usePokemon()
   const { t, trackName, theme } = useTheme()
   const [quest, setQuest] = useState<Quest | null>(null)
@@ -173,6 +177,7 @@ export function QuestPlayer() {
   if (index < 0) {
     return (
       <div className="px-4 pt-safe pb-8 max-w-lg mx-auto">
+        {preview && <PreviewNote />}
         <button onClick={() => nav(-1)} className="text-muted mb-3 py-2 pr-4">← Zurück</button>
         <h1 className="font-display text-2xl font-black">{quest.title}</h1>
         <p className="text-muted mt-1">{quest.description}</p>
@@ -224,7 +229,7 @@ export function QuestPlayer() {
             <p className="text-xs text-muted mt-2">Unterstrichene Übungen antippen für die Anleitung.</p>
           </>
         )}
-        {isQuestUnlocked(quest, game.tracks, game.progress)
+        {preview || isQuestUnlocked(quest, game.tracks, game.progress)
           ? <Button className="w-full mt-4 py-4 text-lg" onClick={start}>{t('quest_start')}</Button>
           : <Card className="mt-4 text-center"><p className="font-semibold">Spielbar ab {theme.tierNames[quest.min_tier_code]}</p></Card>}
         {guide && <ExerciseGuide exercises={guide} onClose={() => setGuide(null)} />}
@@ -242,8 +247,9 @@ export function QuestPlayer() {
 
   return (
     <div className="min-h-screen flex flex-col px-4 pt-safe pb-safe max-w-lg mx-auto">
+      {preview && <PreviewNote />}
       <div className="flex justify-between items-center">
-        <button onClick={() => (done ? nav('/') : setConfirmExit(true))} className="text-muted py-2 pr-4">✕ Beenden</button>
+        <button onClick={() => (preview ? nav(-1) : done ? nav('/') : setConfirmExit(true))} className="text-muted py-2 pr-4">✕ Beenden</button>
         {!quest.video_id && <span className="text-sm text-muted tabular">{formatDuration(elapsed)} / {formatDuration(totalSec)}</span>}
       </div>
       {!quest.video_id && (
@@ -256,7 +262,14 @@ export function QuestPlayer() {
         <div className="flex-1 flex flex-col items-center justify-center text-center">
           <p className="font-display text-3xl font-black">{quest.title}</p>
           <p className="text-muted mt-2">abgeschlossen</p>
-          <Button className="mt-6 px-8 py-4 text-lg" onClick={finish} disabled={Boolean(reward)}>Belohnung abholen</Button>
+          {preview ? (
+            <>
+              <p className="text-sm mt-4">Hier holt die Spielerin ihre Belohnung ab: +{quest.base_points} {t('currency_short')} und {quest.total_xp} XP.</p>
+              <Button className="mt-6 px-8 py-4 text-lg" onClick={() => nav(-1)}>Zurück zur Liste</Button>
+            </>
+          ) : (
+            <Button className="mt-6 px-8 py-4 text-lg" onClick={finish} disabled={Boolean(reward)}>Belohnung abholen</Button>
+          )}
           <ErrorText>{error}</ErrorText>
         </div>
       ) : quest.video_id ? (
