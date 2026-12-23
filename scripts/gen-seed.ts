@@ -1,6 +1,6 @@
 // Erzeugt supabase/seed.sql aus content/catalog.ts. Idempotent (upsert), überschreibt keine Shop-Änderungen.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { DAILIES, MISSIONS, QUESTS as BASE_QUESTS, QUEST_REWARD, SHOP, TIERS, TRACKS, splitJson } from '../content/catalog.ts'
+import { AREAS, DAILIES, MISSIONS, QUESTS as BASE_QUESTS, QUEST_REWARD, SHOP, TIERS, TRACKS, splitJson, type Split } from '../content/catalog.ts'
 import { VIDEO_QUESTS } from '../content/videos.ts'
 import { EXERCISES } from '../content/exercises.ts'
 
@@ -21,6 +21,7 @@ const q = (v: unknown): string => {
 const qj = (v: unknown): string => `${q(JSON.stringify(v))}::jsonb`
 
 const errors: string[] = []
+const sum = (split: Split) => Object.values(split).reduce((a, b) => a + b, 0)
 for (const key of ['id', 'video'] as const) {
   const seen = new Set<string>()
   for (const x of QUESTS) {
@@ -34,10 +35,19 @@ for (const quest of QUESTS) {
   const total = quest.segments.reduce((s, x) => s + x.seconds, 0)
   if (total !== quest.duration * 60) errors.push(`${quest.id}: ${total}s statt ${quest.duration * 60}s`)
   if (!QUEST_REWARD[quest.duration]) errors.push(`${quest.id}: keine Belohnung für ${quest.duration} Min.`)
-  if (quest.split.reduce((a, b) => a + b, 0) !== 100) errors.push(`${quest.id}: Split ≠ 100`)
+  if (sum(quest.split) !== 100) errors.push(`${quest.id}: Split ≠ 100`)
+  const track = TRACKS.find((t) => t.id === quest.track)
+  if (!track) errors.push(`${quest.id}: unbekannter Bereich ${quest.track}`)
+  // Kombi-Trainings müssen auf beide Startbereiche einzahlen
+  else if (track.requires.some((r) => (quest.split[r] ?? 0) < 30)) errors.push(`${quest.id}: Split passt nicht zur Kombi`)
+  else if (track.category === 'base' && Object.values(splitJson(quest.split)).some((v) => v > (splitJson(quest.split)[track.id] ?? 0))) errors.push(`${quest.id}: Hauptanteil liegt nicht im Bereich`)
 }
-for (const m of MISSIONS) if (m.split.reduce((a, b) => a + b, 0) !== 100) errors.push(`${m.id}: Split ≠ 100`)
-for (const d of DAILIES) if (d.split.reduce((a, b) => a + b, 0) !== 100) errors.push(`${d.id}: Split ≠ 100`)
+for (const t of TRACKS) {
+  const n = QUESTS.filter((x) => x.track === t.id && (x.minTier ?? 'E') === 'E').length
+  if (n < (t.category === 'base' ? 5 : 3)) errors.push(`${t.id}: nur ${n} Trainings für Rang E`)
+}
+for (const m of MISSIONS) if (sum(m.split) !== 100) errors.push(`${m.id}: Split ≠ 100`)
+for (const d of DAILIES) if (sum(d.split) !== 100) errors.push(`${d.id}: Split ≠ 100`)
 // Segment-Bezeichnung -> Übungs-IDs
 const byLabel = new Map<string, string[]>()
 for (const ex of EXERCISES) for (const l of ex.labels) byLabel.set(l, [...(byLabel.get(l) ?? []), ex.id])
@@ -64,11 +74,11 @@ if (errors.length) {
 
 const out: string[] = ['-- Automatisch erzeugt von scripts/gen-seed.ts – nicht von Hand bearbeiten.', 'begin;']
 
-for (const t of TRACKS) {
-  out.push(`insert into tracks (id, category, is_hidden, sort_order, unlock_requires, element, partner_dex) values (${q(t.id)}, ${q(t.category)}, ${q(t.category === 'combo')}, ${t.sort}, ${q(t.requires)}, ${q(t.element)}, ${t.partnerDex})
+TRACKS.forEach((t, i) => {
+  out.push(`insert into tracks (id, category, is_hidden, sort_order, unlock_requires, unlock_level, element, partner_dex) values (${q(t.id)}, ${q(t.category)}, ${q(t.category === 'combo')}, ${i + 1}, ${q(t.requires.map((r) => AREAS[r]))}, ${q(t.unlockLevel)}, ${q(t.element)}, ${t.partnerDex})
   on conflict (id) do update set category = excluded.category, is_hidden = excluded.is_hidden, sort_order = excluded.sort_order, unlock_requires = excluded.unlock_requires,
-    element = excluded.element, partner_dex = excluded.partner_dex;`)
-}
+    unlock_level = excluded.unlock_level, element = excluded.element, partner_dex = excluded.partner_dex;`)
+})
 for (const t of TIERS) {
   out.push(`insert into track_tiers (track_id, tier_code, rank_order, min_level, gate_title, gate_description, metric_type, reward_points)
   values (${q(t.track)}, ${q(t.tier)}, ${t.order}, ${t.minLevel}, ${q(t.title)}, ${q(t.description)}, ${q(t.metric)}, ${t.reward})

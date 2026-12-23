@@ -77,7 +77,7 @@ begin
   assert (a -> 0 ->> 'done')::boolean, 'drei Tage in Folge geschafft';
   r := claim_mission((a -> 0 ->> 'id')::uuid);
   assert (r ->> 'points')::int = 75, 'Münzen';
-  assert (r -> 'xp' ->> 'track_weightloss')::int = 120, 'XP Abnehmen';
+  assert (r -> 'xp' ->> 'track_weightloss')::int = 120, 'XP Fatburner';
   assert (select balance from points_balance where user_id = auth.uid()) = b + 75, 'gebucht';
   assert (r -> 'fighter' ->> 'xp') is not null, 'Main bekommt XP';
   begin

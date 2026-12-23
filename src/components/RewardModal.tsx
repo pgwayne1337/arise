@@ -91,7 +91,7 @@ function Ball() {
 }
 
 function Summary({ reward, onClose, title, fighterLabel, footer }: { reward: Reward; onClose: () => void; title: string; fighterLabel: string; footer?: ReactNode }) {
-  const { t, trackName, trackSubtitle, trackColor } = useTheme()
+  const { t, trackName, trackColor } = useTheme()
   const { species } = usePokemon()
   const f = reward.fighter
   const fsp = f ? species[f.dex] : undefined
@@ -107,7 +107,7 @@ function Summary({ reward, onClose, title, fighterLabel, footer }: { reward: Rew
       <div className="mt-3 space-y-1">
         {Object.entries(reward.xp ?? {}).map(([track, xp]) => (
           <div key={track} className="flex justify-between">
-            <span style={{ color: trackColor(track) }} className="font-semibold">Bereich {trackSubtitle(track) || trackName(track)}</span>
+            <span style={{ color: trackColor(track) }} className="font-semibold">Bereich {trackName(track)}</span>
             <span className="tabular">+{xp} XP</span>
           </div>
         ))}

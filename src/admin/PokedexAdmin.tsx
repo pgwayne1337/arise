@@ -10,8 +10,8 @@ import { THEMES } from '../theme/ThemeProvider'
 import { FilePick, uploadImage } from './Media'
 
 const trainer = THEMES.trainer_edition
-const trackLabel = (id: string) => trainer.tracks[id]?.subtitle ?? id
-const trackShort = (id: string) => trackLabel(id).split(' · ')[1] ?? id
+const trackLabel = (id: string) => (trainer.tracks[id] ? `${trainer.tracks[id].subtitle} · ${trainer.tracks[id].name}` : id)
+const trackShort = (id: string) => trainer.tracks[id]?.name ?? id
 const trackColor = (id: string) => trainer.trackSkins[id]?.colors.primary ?? '#64748B'
 /** Schriftfarbe für farbige Chips: dunkel auf hellen Farben (z. B. Elektro-Gelb) */
 const onColor = (hex: string) => {

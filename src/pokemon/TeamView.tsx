@@ -1,11 +1,13 @@
 import { useState } from 'react'
-import { Button, Card, ErrorText, Modal } from '../components/ui'
+import { Button, Card, ErrorText, Modal, SectionTitle } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
+import { isTrackUnlocked } from '../lib/selectors'
 import { useSpeciesCry } from '../lib/sound'
 import { supabase } from '../lib/supabase'
 import type { Track } from '../lib/types'
+import { useUnlockHint } from '../lib/useUnlockHint'
 import { useTheme } from '../theme/ThemeProvider'
 import { TYPES } from './meta'
 import { usePokemon } from './PokemonProvider'
@@ -15,13 +17,15 @@ import { PokeImg, PokeLevelBar, RankBadge, TypeBadges } from './ui'
 /** Team: ein Slot je freigeschaltetem Bereich. Der Slot des Hauptfokus ist das Main-Pokémon. */
 export function TeamView() {
   const { profile, updateProfile } = useAuth()
-  const { tracks } = useGame()
-  const { trackName, trackSubtitle, trackColor } = useTheme()
+  const { tracks, progress } = useGame()
+  const unlockHint = useUnlockHint()
+  const { trackName, trackColor } = useTheme()
   const { team, mine, species } = usePokemon()
   const cry = useSpeciesCry()
   const [swap, setSwap] = useState<Track | null>(null)
 
   const slots = tracks.filter((tr) => team[tr.id])
+  const locked = tracks.filter((tr) => !team[tr.id] && !isTrackUnlocked(tr, progress))
   if (slots.length === 0) return <p className="text-muted mt-4">Dein Team wird geladen …</p>
 
   return (
@@ -35,7 +39,7 @@ export function TeamView() {
         return (
           <Card key={tr.id} className={isMain ? 'border-primary border-2' : ''}>
             <div className="flex items-center justify-between text-xs">
-              <span className="font-semibold uppercase tracking-wide" style={{ color: trackColor(tr.id) }}>{trackSubtitle(tr.id) || trackName(tr.id)}</span>
+              <span className="font-semibold uppercase tracking-wide" style={{ color: trackColor(tr.id) }}>{trackName(tr.id)}</span>
               {isMain ? <span className="font-bold text-primary">MAIN</span> : (
                 <button className="text-primary font-semibold" onClick={() => void updateProfile({ primary_track_id: tr.id })}>Als Main</button>
               )}
@@ -57,13 +61,31 @@ export function TeamView() {
           </Card>
         )
       })}
+      {locked.length > 0 && (
+        <>
+          <SectionTitle>Weitere Plätze</SectionTitle>
+          <p className="text-sm text-muted">Zu jeder Kombi bekommst du beim Freischalten einen neuen Partner geschenkt.</p>
+          {locked.map((tr) => {
+            const sp = tr.partner_dex ? species[tr.partner_dex] : undefined
+            return (
+              <Card key={tr.id} className="flex items-center gap-3">
+                {sp && <PokeImg sp={sp} size={48} thumb silhouette />}
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold">{trackName(tr.id)}</p>
+                  <p className="text-xs text-muted">Ab {unlockHint(tr)}</p>
+                </div>
+              </Card>
+            )
+          })}
+        </>
+      )}
       {swap && <SwapDialog track={swap} onClose={() => setSwap(null)} />}
     </div>
   )
 }
 
 function SwapDialog({ track, onClose }: { track: Track; onClose: () => void }) {
-  const { trackSubtitle, trackName } = useTheme()
+  const { trackName } = useTheme()
   const { mine, species, team, refresh } = usePokemon()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -91,7 +113,7 @@ function SwapDialog({ track, onClose }: { track: Track; onClose: () => void }) {
   }
 
   return (
-    <Modal open title={`Kämpfer: ${trackSubtitle(track.id) || trackName(track.id)}`} onClose={onClose}>
+    <Modal open title={`Kämpfer: ${trackName(track.id)}`} onClose={onClose}>
       <p className="text-sm text-muted mb-2">Hier passen Pokémon vom Typ {TYPES[el]?.de ?? el}.</p>
       <div className="max-h-[55vh] overflow-y-auto -mx-1">
         {options.map((p) => {

@@ -9,6 +9,7 @@ import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
 import { youtubeId } from '../lib/youtube'
 import { supabase } from '../lib/supabase'
+import { useTheme } from '../theme/ThemeProvider'
 import type { MealWish, Order, OrderStatus, Profile, ShopItem } from '../lib/types'
 import { PokedexAdmin } from './PokedexAdmin'
 import { ExerciseAdmin, FilePick, ThemeImages, uploadImage } from './Media'
@@ -382,7 +383,10 @@ function PlayerAdmin({ player, onSaved }: { player: Profile; onSaved: (p: Profil
 
 function AdhocQuest({ player }: { player: Profile }) {
   const { profile } = useAuth()
-  const [f, setF] = useState({ title: '', description: '', duration: '20', points: '80', xp: '120', s: '34', e: '33', w: '33', video: '' })
+  const { tracks } = useGame()
+  const { trackName } = useTheme()
+  const areas = tracks.filter((tr) => tr.category === 'base')
+  const [f, setF] = useState({ title: '', description: '', duration: '20', points: '80', xp: '120', area: 'track_strength', second: '', video: '' })
   const [msg, setMsg] = useState('')
   const [error, setError] = useState('')
   const set = (k: keyof typeof f) => (ev: { target: { value: string } }) => setF({ ...f, [k]: ev.target.value })
@@ -390,8 +394,7 @@ function AdhocQuest({ player }: { player: Profile }) {
   async function send(ev: FormEvent) {
     ev.preventDefault()
     setError('')
-    const split = { track_strength: Number(f.s), track_endurance: Number(f.e), track_weightloss: Number(f.w) }
-    if (split.track_strength + split.track_endurance + split.track_weightloss !== 100) return setError('Die Aufteilung muss zusammen 100 % ergeben.')
+    const split = f.second && f.second !== f.area ? { [f.area]: 70, [f.second]: 30 } : { [f.area]: 100 }
     const minutes = Number(f.duration)
     const video = f.video.trim() ? youtubeId(f.video) : null
     if (f.video.trim() && !video) return setError('Das ist kein gültiger YouTube-Link.')
@@ -424,11 +427,18 @@ function AdhocQuest({ player }: { player: Profile }) {
         <Field label="Punkte"><input className={inputClass} inputMode="numeric" value={f.points} onChange={set('points')} /></Field>
         <Field label="XP"><input className={inputClass} inputMode="numeric" value={f.xp} onChange={set('xp')} /></Field>
       </div>
-      <p className="text-sm text-muted mb-1">XP-Aufteilung in % (Kraft / Ausdauer / Abnehmen)</p>
-      <div className="grid grid-cols-3 gap-2 mb-3">
-        <input className={inputClass} inputMode="numeric" value={f.s} onChange={set('s')} />
-        <input className={inputClass} inputMode="numeric" value={f.e} onChange={set('e')} />
-        <input className={inputClass} inputMode="numeric" value={f.w} onChange={set('w')} />
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Bereich">
+          <select className={inputClass} value={f.area} onChange={set('area')}>
+            {areas.map((tr) => <option key={tr.id} value={tr.id}>{trackName(tr.id)}</option>)}
+          </select>
+        </Field>
+        <Field label="Zweiter Bereich (30 % der XP)">
+          <select className={inputClass} value={f.second} onChange={set('second')}>
+            <option value="">keiner</option>
+            {areas.filter((tr) => tr.id !== f.area).map((tr) => <option key={tr.id} value={tr.id}>{trackName(tr.id)}</option>)}
+          </select>
+        </Field>
       </div>
       <Button type="submit" className="w-full">An {player.display_name} senden</Button>
       {msg && <p className="text-sm text-primary mt-3">{msg}</p>}

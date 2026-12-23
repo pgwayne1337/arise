@@ -65,17 +65,17 @@ export function PokeLevelBar({ p }: { p: MyPokemon }) {
 /** Bereiche, in denen eine Art fangbar ist (Anzeigename über das Theme) */
 export function useCatchAreas() {
   const { tracks } = useGame()
-  const { trackSubtitle, trackName } = useTheme()
+  const { trackName } = useTheme()
   return (sp: DexEntry) => sp.starter_family
     ? ['Startpartner']
-    : tracks.filter((tr) => sp.tracks.includes(tr.id)).map((tr) => trackSubtitle(tr.id) || trackName(tr.id))
+    : tracks.filter((tr) => sp.tracks.includes(tr.id)).map((tr) => trackName(tr.id))
 }
 
 /** Detailansicht einer Art im Spieler-Pokédex */
 export function PokeDetail({ sp, onClose }: { sp: DexEntry; onClose: () => void }) {
   const { mine, team, refresh } = usePokemon()
   const { tracks } = useGame()
-  const { trackSubtitle, trackName } = useTheme()
+  const { trackName } = useTheme()
   const cry = useSpeciesCry()
   const areas = useCatchAreas()
   const p = mine[sp.dex]
@@ -131,10 +131,10 @@ export function PokeDetail({ sp, onClose }: { sp: DexEntry; onClose: () => void 
             <div className="rounded-lg bg-bg p-2"><p className="text-xs text-muted">Schillernd</p><p className="font-bold tabular">{p.shiny_count}×</p></div>
           </div>
           {sp.flavor_de && <p className="text-sm">{sp.flavor_de}</p>}
-          {inSlots.length > 0 && <p className="text-xs font-semibold text-primary">Im Team: {inSlots.map((tr) => trackSubtitle(tr.id) || trackName(tr.id)).join(', ')}</p>}
+          {inSlots.length > 0 && <p className="text-xs font-semibold text-primary">Im Team: {inSlots.map((tr) => trackName(tr.id)).join(', ')}</p>}
           {slots.map((tr) => (
             <Button key={tr.id} variant="ghost" className="w-full text-sm py-2" disabled={busy} onClick={() => assign(tr.id)}>
-              Als Kämpfer einsetzen: {trackSubtitle(tr.id) || trackName(tr.id)}
+              Als Kämpfer einsetzen: {trackName(tr.id)}
             </Button>
           ))}
         </div>

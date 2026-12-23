@@ -11,14 +11,13 @@ export function isTrackUnlocked(track: Track, progress: TrackProgress[]): boolea
   return Boolean(progress.find((p) => p.track_id === track.id)?.unlocked_at)
 }
 
-/** Matching-Regel aus Konzept 3.1: Basis ≥ 30 % Anteil, Kombi = beide Basis-Tracks > 0 % */
+/** Startbereich: ab 30 % Anteil. Kombi: nur ihre eigenen Trainings. */
 export function questMatchesTrack(quest: Quest, track: Track | undefined): boolean {
   if (!track) return true
   if (quest.recommended_track_ids?.includes(track.id)) return true
   const split = quest.track_xp_splits_json ?? {}
   const total = Object.values(split).reduce((a, b) => a + b, 0) || 1
-  if (track.category === 'base') return ((split[track.id] ?? 0) / total) * 100 >= 30
-  return track.unlock_requires.every((id) => (split[id] ?? 0) > 0)
+  return track.category === 'base' && ((split[track.id] ?? 0) / total) * 100 >= 30
 }
 
 const RANKS = 'EDCBAS'
@@ -31,6 +30,12 @@ export function playerRankIndex(trackId: string | undefined, tracks: Track[], pr
   return Math.min(...base.map((id) => Math.max(0, RANKS.indexOf(progress.find((p) => p.track_id === id)?.current_tier_code || 'E'))))
 }
 
+/** Kombi-Bereich des Trainings, solange er noch nicht freigeschaltet ist */
+export function lockedCombo(quest: Quest, tracks: Track[], progress: TrackProgress[]): Track | undefined {
+  const track = quest.is_custom ? undefined : tracks.find((t) => t.id === quest.recommended_track_ids?.[0])
+  return track && !isTrackUnlocked(track, progress) ? track : undefined
+}
+
 export function isQuestUnlocked(quest: Quest, tracks: Track[], progress: TrackProgress[]): boolean {
-  return quest.is_custom || playerRankIndex(quest.recommended_track_ids?.[0], tracks, progress) >= RANKS.indexOf(quest.min_tier_code ?? 'E')
+  return quest.is_custom || (!lockedCombo(quest, tracks, progress) && playerRankIndex(quest.recommended_track_ids?.[0], tracks, progress) >= RANKS.indexOf(quest.min_tier_code ?? 'E'))
 }

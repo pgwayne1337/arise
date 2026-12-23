@@ -15,12 +15,28 @@ export type Rank = (typeof RANKS)[number]
 /** Höchstlevel eines gefangenen Pokémon nach Rang beim Fang (Plan v3.0) */
 export const MAX_LEVEL: Record<Rank, number> = { E: 20, D: 35, C: 50, B: 65, A: 80, S: 100 }
 
-export const TRACK_IDS = ['track_strength', 'track_endurance', 'track_weightloss', 'combo_str_end', 'combo_str_wt', 'combo_end_wt'] as const
-/** Angriffselement je Bereich (bestimmt, was dort fangbar ist) */
+/** Angriffselement je Bereich (bestimmt, was dort fangbar ist), Reihenfolge = Anzeige */
 export const TRACK_ELEMENT: Record<string, string> = {
-  track_strength: 'fire', track_endurance: 'electric', track_weightloss: 'psychic',
-  combo_str_end: 'dark', combo_str_wt: 'grass', combo_end_wt: 'ice',
+  track_strength: 'dark',
+  track_core: 'ice',
+  track_weightloss: 'fire',
+  track_endurance: 'water',
+  track_speed: 'electric',
+  track_outdoor: 'grass',
+  track_yoga: 'psychic',
+  track_dance: 'fairy',
+  combo_str_spd: 'fighting',
+  combo_str_core: 'ground',
+  combo_str_end: 'steel',
+  combo_str_wt: 'dragon',
+  combo_spd_wt: 'flying',
+  combo_wt_core: 'poison',
+  combo_out_end: 'rock',
+  combo_yog_core: 'bug',
+  combo_yog_end: 'ghost',
+  combo_out_dnc: 'normal',
 }
+export const TRACK_IDS = Object.keys(TRACK_ELEMENT)
 
 export interface Species {
   dex: number; slug: string; name_de: string; name_en: string; genus_de: string; flavor_de: string

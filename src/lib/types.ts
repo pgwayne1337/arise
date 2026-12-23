@@ -15,7 +15,7 @@ export interface Profile {
   daily_kcal_target: number | null
 }
 
-export interface Segment { label: string; seconds: number; kind: 'warmup' | 'work' | 'rest' | 'cooldown'; exercises?: string[] }
+export interface Segment { label: string; seconds: number; kind: 'warmup' | 'work' | 'rest' | 'cooldown'; exercises?: string[]; untimed?: boolean }
 
 export type QuestRating = 'too_hard' | 'disliked'
 export interface QuestFeedback { rating: QuestRating; from_rank: string; created_at: string }
@@ -50,6 +50,8 @@ export interface Quest {
 
 export interface Track {
   id: string; category: 'base' | 'combo'; is_hidden: boolean; sort_order: number; unlock_requires: string[]
+  /** Eigenes Freischalt-Level der Kombi, sonst app_config.combo_unlock_level */
+  unlock_level: number | null
   /** Angriffselement (Pokémon-Typ), bestimmt fangbare Pokémon und Team-Slot */
   element: string | null; partner_dex: number | null
 }

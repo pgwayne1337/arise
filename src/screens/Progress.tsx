@@ -6,11 +6,12 @@ import { useAuth } from '../lib/auth'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
 import { useCry } from '../lib/sound'
+import { useUnlockHint } from '../lib/useUnlockHint'
 import { isTrackUnlocked, trackLevel } from '../lib/selectors'
 import { supabase } from '../lib/supabase'
 import type { Track, TrackTier } from '../lib/types'
 import { PlayerDex } from '../pokemon/PlayerDex'
-import type { CatchResult } from '../pokemon/PokemonProvider'
+import { usePokemon, type CatchResult } from '../pokemon/PokemonProvider'
 import { TeamView } from '../pokemon/TeamView'
 import { useTheme } from '../theme/ThemeProvider'
 
@@ -37,7 +38,8 @@ export function Progress() {
     void game.refresh()
   }
 
-  const comboLevel = game.config?.combo_unlock_level ?? 5
+  const unlockHint = useUnlockHint()
+  const { species } = usePokemon()
 
   return (
     <div>
@@ -53,7 +55,7 @@ export function Progress() {
 
       {view === 'areas' && (['base', 'combo'] as const).map((cat) => (
         <div key={cat}>
-          <SectionTitle>{cat === 'base' ? 'Basis' : 'Spezial-Entwicklungen'}</SectionTitle>
+          <SectionTitle>{cat === 'base' ? 'Startbereiche' : 'Kombis zum Freischalten'}</SectionTitle>
           {game.tracks.filter((tr) => tr.category === cat).map((tr) => {
             const unlocked = isTrackUnlocked(tr, game.progress)
             const lvl = trackLevel(game.progress, tr.id, game.config?.xp_exponent)
@@ -67,9 +69,9 @@ export function Progress() {
                 <Card key={tr.id} className="mb-2 flex items-center gap-3">
                   <TrackAvatar name="?" color="#94A3B8" hidden />
                   <div className="flex-1">
-                    <p className="font-display font-bold">{t('hidden_track')}</p>
+                    <p className="font-display font-bold">{trackName(tr.id)}</p>
                     <p className="text-xs text-muted">
-                      Freischaltung: Level {comboLevel} in {tr.unlock_requires.map((id) => trackName(id)).join(' und ')}
+                      Ab {unlockHint(tr)}
                     </p>
                   </div>
                 </Card>
@@ -79,7 +81,7 @@ export function Progress() {
             return (
               <Card key={tr.id} className={`mb-2 ${isMain ? 'border-primary border-2' : ''}`}>
                 <div className="flex items-center gap-3">
-                  <TrackAvatar name={trackName(tr.id)} color={trackColor(tr.id)} image={game.assets[tr.id]} trackId={tr.id} />
+                  <TrackAvatar name={trackName(tr.id)} color={trackColor(tr.id)} image={game.assets[tr.id] ?? (tr.partner_dex ? species[tr.partner_dex]?.thumb_url : null) ?? undefined} trackId={tr.id} />
                   <div className="flex-1">
                     <p className="font-display font-bold">{trackName(tr.id)}</p>
                     <p className="text-xs text-muted">{trackSubtitle(tr.id)}</p>
@@ -112,7 +114,7 @@ export function Progress() {
                     </div>
                   </div>
                 ) : tiers.length === 0 ? (
-                  <p className="text-xs text-muted mt-3">Prüfungen für diesen Track folgen.</p>
+                  <p className="text-xs text-muted mt-3">Hier zählt der niedrigere Rang aus {tr.unlock_requires.map((id) => trackName(id)).join(' und ')}.</p>
                 ) : (
                   <p className="text-xs text-muted mt-3">Alle {t('tier')} gesammelt.</p>
                 )}

@@ -15,7 +15,7 @@ begin
 
   r := complete_quest('str_20', 1200);
   assert (r ->> 'points')::int = 100, 'Quest-Punkte ohne Bonus';
-  assert (r -> 'xp' ->> 'track_strength')::int = 109, 'XP-Split Kraft';
+  assert (r -> 'xp' ->> 'track_strength')::int = 117, 'XP-Split Kraft';
 
   -- Mindestrang: D-Training ohne Rang D gesperrt und ohne Begegnung
   begin

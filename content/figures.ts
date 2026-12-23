@@ -104,4 +104,11 @@ export const FIGURES = {
     svg(floor + MATTE + line([[178, 184], [236, 188], [296, 192]]) + line([[178, 176], [236, 176], [296, 178]], ACTIVE) + line([[88, 178], [176, 180]], BODY, 22) + head([56, 172]) + line([[92, 188], [66, 196], [34, 194]]) + text(60, 40, 'Seitlage')),
     svg(floor + MATTE + line([[178, 184], [236, 188], [296, 192]]) + line([[178, 174], [230, 142], [280, 110]], ACTIVE) + line([[88, 178], [176, 180]], BODY, 22) + head([56, 172]) + line([[92, 188], [66, 196], [34, 194]]) + text(60, 40, 'Seitlage') + arrow('M296 160V122')),
   ],
+  /** Seil kreist neben dem Körper, Füße marschieren */
+  rope_swing: [0, 1].map((up) => stand({ armL: DOWN_L, armR: [[200, 94], [222, 104]], legL: up ? [[142, 146], [146, 180]] : FOOT_L, legR: up ? FOOT_R : [[178, 146], [174, 180]],
+    behind: `<ellipse cx="248" cy="118" rx="26" ry="86" fill="none" stroke="${ACTIVE}" stroke-width="4"/>`, extra: arrow(up ? 'M292 90V150' : 'M292 150V90') })),
+  standing_crunch: [
+    stand({ armL: [[108, 52], [144, 30]], armR: [[212, 52], [176, 30]], legL: FOOT_L, legR: FOOT_R }),
+    svg(floor + line([[150, 122], [150, 162], [148, 202], [164, 202]]) + line([[150, 122], [194, 104], [190, 146]], ACTIVE) + line([[168, 74], [150, 120]], BODY, 24) + head([188, 48]) + line([[168, 76], [202, 82], [196, 50]], ACTIVE) + arrow('M226 140V104')),
+  ],
 }

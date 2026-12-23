@@ -28,7 +28,7 @@ function Chips<T extends string>({ value, options, onChange }: { value: T; optio
 
 /** Alle Trainings nach Rang, Bereich und Art. Die Spielerin sieht nur freigegebene. */
 export function TrainingAdmin() {
-  const { trackSubtitle, trackName } = useTheme()
+  const { trackName } = useTheme()
   const { tracks } = useGame()
   const [quests, setQuests] = useState<Quest[] | null>(null)
   const [exercises, setExercises] = useState<Record<string, Exercise>>({})
@@ -77,7 +77,7 @@ export function TrainingAdmin() {
 
   if (!quests) return error ? <ErrorText>{error}</ErrorText> : <p className="text-muted">Lädt …</p>
 
-  const areaName = (id: string) => trackSubtitle(id) || trackName(id)
+  const areaName = (id: string) => trackName(id)
   const areas = [...new Set(quests.map((q) => q.recommended_track_ids[0]))]
     .sort((a, b) => tracks.findIndex((t) => t.id === a) - tracks.findIndex((t) => t.id === b))
   const matches = quests.filter((q) => (rank === 'all' || q.min_tier_code === rank) && (track === 'all' || q.recommended_track_ids[0] === track) && (kind === 'all' || kindOf(q) === kind))

@@ -9,7 +9,8 @@ import { WEEKDAYS, addDays, mondayOf, todayLocal } from '../lib/date'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
 import { useCry, useSpeciesCry } from '../lib/sound'
-import { isQuestUnlocked, questMatchesTrack, trackLevel } from '../lib/selectors'
+import { isQuestUnlocked, lockedCombo, questMatchesTrack, trackLevel } from '../lib/selectors'
+import { useUnlockHint } from '../lib/useUnlockHint'
 import { supabase } from '../lib/supabase'
 import type { Quest } from '../lib/types'
 import { BattleThumbs, useBattle } from '../pokemon/Battle'
@@ -23,7 +24,7 @@ const ORDER_STATUS: Record<string, string> = { ordered: 'Bestellt', planned: 'Ei
 export function Home() {
   const { profile } = useAuth()
   const game = useGame()
-  const { t, trackName, trackSubtitle, trackColor, skinLabel, theme } = useTheme()
+  const { t, trackName, trackColor, skinLabel, theme } = useTheme()
   const cry = useCry()
   const speciesCry = useSpeciesCry()
   const poke = usePokemon()
@@ -89,7 +90,7 @@ export function Home() {
               </button>
             </TypeBackground>
             <div className="flex-1 min-w-0">
-              <p className="text-xs uppercase tracking-wide text-muted">Main · {trackSubtitle(mainId) || trackName(mainId)}</p>
+              <p className="text-xs uppercase tracking-wide text-muted">Main · {trackName(mainId)}</p>
               <p className="font-display text-xl font-bold flex items-center gap-2">{mainSp.name_de} <RankBadge rank={mainMon.best_rank} /></p>
               <div className="mt-1"><PokeLevelBar p={mainMon} /></div>
               <p className="text-xs text-muted mt-2">Bereich Level {lvl.level} · {theme.tierNames[lvl.tier]}</p>
@@ -215,19 +216,23 @@ export function Home() {
 }
 
 export function QuestRow({ quest, locked = false }: { quest: Quest; locked?: boolean }) {
-  const { trackColor, theme } = useTheme()
+  const { trackColor, trackName, theme } = useTheme()
+  const { tracks, progress } = useGame()
+  const unlockHint = useUnlockHint()
   const battle = useBattle(locked ? null : quest)
   const { enc, wild: sp, owned, fighter: fsp } = battle
   const mainTrack = Object.entries(quest.track_xp_splits_json ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0]
+  const area = quest.recommended_track_ids?.[0]
+  const combo = locked ? lockedCombo(quest, tracks, progress) : undefined
   return (
     <Link to={`/quest/${quest.id}`}>
       <Card className={`mb-2 flex items-center gap-3 ${locked ? 'text-muted' : ''}`}>
-        <div className="w-1.5 self-stretch rounded-full" style={{ background: mainTrack ? trackColor(quest.recommended_track_ids?.[0] ?? mainTrack) : undefined }} />
+        <div className="w-1.5 self-stretch rounded-full" style={{ background: mainTrack ? trackColor(area ?? mainTrack) : undefined }} />
         <BattleThumbs battle={battle} />
         <div className="flex-1 min-w-0">
           <p className="font-semibold">{quest.title}</p>
-          <p className="text-xs text-muted">{quest.video_id && <span className="font-bold text-primary">Video · </span>}{quest.est_duration_min} Min. · {quest.total_xp} XP</p>
-          {locked && <p className="text-xs mt-0.5 font-semibold">Ab {theme.tierNames[quest.min_tier_code]}</p>}
+          <p className="text-xs text-muted">{quest.video_id && <span className="font-bold text-primary">Video · </span>}{area && `${trackName(area)} · `}{quest.est_duration_min} Min. · {quest.total_xp} XP</p>
+          {locked && <p className="text-xs mt-0.5 font-semibold">Ab {combo ? unlockHint(combo) : theme.tierNames[quest.min_tier_code]}</p>}
           {sp && (
             <p className="text-xs mt-0.5 flex items-center gap-1.5 flex-wrap">
               {fsp && <span className="text-muted">{fsp.name_de} gegen</span>}

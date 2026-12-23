@@ -3,7 +3,7 @@ import { useAuth } from '../lib/auth'
 import { useGame } from '../lib/game'
 import { Missions } from '../components/Missions'
 import { SectionTitle } from '../components/ui'
-import { isQuestUnlocked, isTrackUnlocked, questMatchesTrack } from '../lib/selectors'
+import { isQuestUnlocked, isTrackUnlocked, lockedCombo, questMatchesTrack } from '../lib/selectors'
 import { supabase } from '../lib/supabase'
 import type { Quest } from '../lib/types'
 import { useTheme } from '../theme/ThemeProvider'
@@ -37,7 +37,8 @@ export function Quests() {
   const list = quests.filter((q) => (!track || questMatchesTrack(q, track)) && (!onlyVideo || q.video_id) && (!duration || q.est_duration_min === duration))
   const durations = [...new Set(quests.map((q) => q.est_duration_min))].sort((a, b) => a - b)
   const open = list.filter((q) => isQuestUnlocked(q, tracks, progress))
-  const locked = list.filter((q) => !isQuestUnlocked(q, tracks, progress))
+  const combos = list.filter((q) => lockedCombo(q, tracks, progress))
+  const locked = list.filter((q) => !isQuestUnlocked(q, tracks, progress) && !combos.includes(q))
 
   return (
     <div>
@@ -64,6 +65,12 @@ export function Quests() {
         <>
           <SectionTitle>Mit höherem Rang</SectionTitle>
           {locked.map((q) => <QuestRow key={q.id} quest={q} locked />)}
+        </>
+      )}
+      {combos.length > 0 && (
+        <>
+          <SectionTitle>Zum Freischalten</SectionTitle>
+          {combos.map((q) => <QuestRow key={q.id} quest={q} locked />)}
         </>
       )}
       {list.length === 0 && <p className="text-muted">Keine passenden {t('quests')}.</p>}

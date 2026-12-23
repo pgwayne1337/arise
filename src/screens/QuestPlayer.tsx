@@ -8,7 +8,8 @@ import { formatDuration } from '../lib/date'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
 import { useAuth } from '../lib/auth'
-import { isQuestUnlocked } from '../lib/selectors'
+import { isQuestUnlocked, lockedCombo } from '../lib/selectors'
+import { useUnlockHint } from '../lib/useUnlockHint'
 import { useCry, useSpeciesCry } from '../lib/sound'
 import { supabase } from '../lib/supabase'
 import { youtubeEmbedUrl, youtubeUrl } from '../lib/youtube'
@@ -57,6 +58,9 @@ export function QuestPlayer() {
   const [paused, setPaused] = useState(false)
   // Nach jedem abgelaufenen Timer wartet der Player, bis die Spielerin aktiv startet
   const [waiting, setWaiting] = useState(false)
+  // Stoppuhr für Abschnitte ohne Zeitlimit
+  const [elapsedFree, setElapsedFree] = useState(0)
+  const unlockHint = useUnlockHint()
   const [done, setDone] = useState(false)
   const [reward, setReward] = useState<Reward | null>(null)
   const [error, setError] = useState('')
@@ -89,6 +93,7 @@ export function QuestPlayer() {
   const segments = useMemo(() => quest?.segments_json ?? [], [quest])
   const seg = index >= 0 ? segments[index] : undefined
   const totalSec = segments.reduce((s, x) => s + x.seconds, 0)
+  const hasFree = segments.some((x) => x.untimed)
 
   /** Abschnitt anzeigen, aber erst nach Tippen auf "Starten" laufen lassen */
   const goTo = useCallback(
@@ -100,6 +105,7 @@ export function QuestPlayer() {
       }
       setIndex(i)
       setRemaining(segments[i].seconds)
+      setElapsedFree(0)
       setPaused(false)
       setWaiting(true)
       lastBeep.current = -1
@@ -109,7 +115,8 @@ export function QuestPlayer() {
 
   const run = useCallback(
     (i: number) => {
-      endAt.current = Date.now() + segments[i].seconds * 1000
+      // Ohne Zeitlimit zählt endAt als Startpunkt der Stoppuhr
+      endAt.current = segments[i].untimed ? Date.now() : Date.now() + segments[i].seconds * 1000
       lastBeep.current = -1
       setWaiting(false)
       beep(segments[i].kind === 'work' ? 880 : 523, 250)
@@ -133,6 +140,7 @@ export function QuestPlayer() {
   useEffect(() => {
     if (index < 0 || done || paused || waiting) return
     const h = setInterval(() => {
+      if (segments[index]?.untimed) return setElapsedFree(Math.floor((Date.now() - endAt.current) / 1000))
       const left = Math.ceil((endAt.current - Date.now()) / 1000)
       setRemaining(Math.max(0, left))
       // Letzte 5 Sekunden ankündigen, letzte Sekunde höher
@@ -148,10 +156,10 @@ export function QuestPlayer() {
       }
     }, 200)
     return () => clearInterval(h)
-  }, [index, done, paused, waiting, goTo])
+  }, [index, done, paused, waiting, goTo, segments])
 
   function togglePause() {
-    if (paused) endAt.current = Date.now() + remaining * 1000
+    if (paused) endAt.current = seg?.untimed ? Date.now() - elapsedFree * 1000 : Date.now() + remaining * 1000
     setPaused(!paused)
   }
 
@@ -177,6 +185,7 @@ export function QuestPlayer() {
     }
     nav('/')
   }
+  const combo = quest ? lockedCombo(quest, game.tracks, game.progress) : undefined
   // Eigene Aufgaben des GM sind einmalig und werden nicht bewertet
   const canRate = !preview && quest?.is_custom === false
 
@@ -196,7 +205,7 @@ export function QuestPlayer() {
           ))}
         </div>
         <BattleCard battle={battle} />
-        {!wild && fighterSp && fighter && (
+        {!combo && !wild && fighterSp && fighter && (
           <p className="text-sm mt-2 flex items-center gap-2">
             <PokeImg sp={fighterSp} size={28} thumb />
             <span>Es kämpft <b>{fighterSp.name_de}</b> (Lv. {fighter.level}/{fighter.max_level}) und bekommt die XP.</span>
@@ -214,7 +223,7 @@ export function QuestPlayer() {
                   ) : (
                     <span className={s.kind === 'rest' ? 'text-muted' : ''}>{s.label}</span>
                   )}
-                  <span className="tabular text-muted">{formatDuration(s.seconds)}</span>
+                  <span className="tabular text-muted">{s.untimed ? 'ohne Limit' : formatDuration(s.seconds)}</span>
                 </div>
               ))}
             </Card>
@@ -223,7 +232,7 @@ export function QuestPlayer() {
         )}
         {preview || isQuestUnlocked(quest, game.tracks, game.progress)
           ? <Button className="w-full mt-4 py-4 text-lg" onClick={start}>{t('quest_start')}</Button>
-          : <Card className="mt-4 text-center"><p className="font-semibold">Spielbar ab {theme.tierNames[quest.min_tier_code]}</p></Card>}
+          : <Card className="mt-4 text-center"><p className="font-semibold">Spielbar ab {combo ? unlockHint(combo) : theme.tierNames[quest.min_tier_code]}</p></Card>}
         {guide && <ExerciseGuide exercises={guide} onClose={() => setGuide(null)} />}
       </div>
     )
@@ -242,7 +251,7 @@ export function QuestPlayer() {
       {preview && <PreviewNote />}
       <div className="flex justify-between items-center">
         <button onClick={() => (preview ? nav(-1) : done ? nav('/') : setConfirmExit(true))} className="text-muted py-2 pr-4">✕ Beenden</button>
-        {!quest.video_id && <span className="text-sm text-muted tabular">{formatDuration(elapsed)} / {formatDuration(totalSec)}</span>}
+        {!quest.video_id && <span className="text-sm text-muted tabular">{hasFree ? `Abschnitt ${Math.min(index + 1, segments.length)} von ${segments.length}` : `${formatDuration(elapsed)} / ${formatDuration(totalSec)}`}</span>}
       </div>
       {!quest.video_id && (
         <div className="h-1.5 bg-line rounded-full mt-1 overflow-hidden">
@@ -293,15 +302,18 @@ export function QuestPlayer() {
 
             <div className={shownGuide.length > 0 ? 'mt-3' : 'flex-1 flex flex-col justify-center'}>
               {waiting && <p className="text-sm font-semibold text-primary">Bereit? Tippe auf Starten.</p>}
-              <p className={`font-mono text-7xl font-bold tabular ${!waiting && remaining <= 5 ? 'text-primary' : ''}`}>{formatDuration(remaining)}</p>
+              {seg.untimed && !waiting && <p className="text-sm text-muted">Kein Zeitlimit, die Stoppuhr läuft nur mit.</p>}
+              <p className={`font-mono text-7xl font-bold tabular ${!seg.untimed && !waiting && remaining <= 5 ? 'text-primary' : ''}`}>{formatDuration(seg.untimed ? elapsedFree : remaining)}</p>
               {next && seg.kind !== 'rest' && <p className="text-muted text-sm mt-1">Danach: {next.label}</p>}
             </div>
             <div className="flex gap-2 mt-4 mb-2 justify-center">
               <Button variant="ghost" onClick={() => goTo(Math.max(0, index - 1))}>Zurück</Button>
               {waiting
                 ? <Button onClick={() => run(index)} className="px-10">Starten</Button>
-                : <Button onClick={togglePause} className="px-8">{paused ? 'Weiter' : 'Pause'}</Button>}
-              <Button variant="ghost" onClick={() => goTo(index + 1)}>Überspringen</Button>
+                : <Button variant={seg.untimed ? 'ghost' : 'primary'} onClick={togglePause} className={seg.untimed ? '' : 'px-8'}>{paused ? 'Weiter' : 'Pause'}</Button>}
+              {seg.untimed && !waiting
+                ? <Button onClick={() => goTo(index + 1)}>Geschafft</Button>
+                : <Button variant="ghost" onClick={() => goTo(index + 1)}>Überspringen</Button>}
             </div>
           </div>
         )

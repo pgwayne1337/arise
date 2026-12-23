@@ -7,6 +7,7 @@ Automatisch berechnet (im GM-Bereich überschreibbar):
   auto_tracks – Trainingsbereiche, deren Element gegen das Pokémon sehr effektiv ist (Typentabelle)
 
 Aufruf: python3 scripts/gen_pokemon.py [cache-ordner]
+        python3 scripts/gen_pokemon.py --tracks   (nur auto_tracks neu berechnen, ohne Netz)
 """
 import json, os, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -18,10 +19,12 @@ DEXES = {27: 'Galar', 28: 'Rüstung', 29: 'Kronen'}
 
 # Element des Bereichs -> Angriffstyp. Reihenfolge = Anzeige.
 TRACK_ATTACK = {
-    'track_strength': 'fire', 'track_endurance': 'electric', 'track_weightloss': 'psychic',
-    'combo_str_end': 'dark', 'combo_str_wt': 'grass', 'combo_end_wt': 'ice',
+    'track_strength': 'dark', 'track_core': 'ice', 'track_weightloss': 'fire', 'track_endurance': 'water',
+    'track_speed': 'electric', 'track_outdoor': 'grass', 'track_yoga': 'psychic', 'track_dance': 'fairy',
+    'combo_str_spd': 'fighting', 'combo_str_core': 'ground', 'combo_str_end': 'steel', 'combo_str_wt': 'dragon', 'combo_spd_wt': 'flying',
+    'combo_wt_core': 'poison', 'combo_out_end': 'rock', 'combo_yog_core': 'bug', 'combo_yog_end': 'ghost', 'combo_out_dnc': 'normal',
 }
-# Effektivität der sechs Angriffstypen (nur Abweichungen von 1)
+# Effektivität der Angriffstypen (nur Abweichungen von 1)
 CHART = {
     'fire': {'grass': 2, 'ice': 2, 'bug': 2, 'steel': 2, 'fire': .5, 'water': .5, 'rock': .5, 'dragon': .5},
     'electric': {'water': 2, 'flying': 2, 'electric': .5, 'grass': .5, 'dragon': .5, 'ground': 0},
@@ -29,10 +32,34 @@ CHART = {
     'dark': {'psychic': 2, 'ghost': 2, 'fighting': .5, 'dark': .5, 'fairy': .5},
     'grass': {'water': 2, 'ground': 2, 'rock': 2, 'fire': .5, 'grass': .5, 'poison': .5, 'flying': .5, 'bug': .5, 'dragon': .5, 'steel': .5},
     'ice': {'grass': 2, 'ground': 2, 'flying': 2, 'dragon': 2, 'fire': .5, 'water': .5, 'ice': .5, 'steel': .5},
+    'water': {'fire': 2, 'ground': 2, 'rock': 2, 'water': .5, 'grass': .5, 'dragon': .5},
+    'fairy': {'fighting': 2, 'dragon': 2, 'dark': 2, 'fire': .5, 'poison': .5, 'steel': .5},
+    'fighting': {'normal': 2, 'ice': 2, 'rock': 2, 'dark': 2, 'steel': 2, 'poison': .5, 'flying': .5, 'psychic': .5, 'bug': .5, 'fairy': .5, 'ghost': 0},
+    'ground': {'fire': 2, 'electric': 2, 'poison': 2, 'rock': 2, 'steel': 2, 'grass': .5, 'bug': .5, 'flying': 0},
+    'steel': {'ice': 2, 'rock': 2, 'fairy': 2, 'fire': .5, 'water': .5, 'electric': .5, 'steel': .5},
+    'dragon': {'dragon': 2, 'steel': .5, 'fairy': 0},
+    'flying': {'grass': 2, 'fighting': 2, 'bug': 2, 'electric': .5, 'rock': .5, 'steel': .5},
+    'poison': {'grass': 2, 'fairy': 2, 'poison': .5, 'ground': .5, 'rock': .5, 'ghost': .5, 'steel': 0},
+    'rock': {'fire': 2, 'ice': 2, 'flying': 2, 'bug': 2, 'fighting': .5, 'ground': .5, 'steel': .5},
+    'bug': {'grass': 2, 'psychic': 2, 'dark': 2, 'fire': .5, 'fighting': .5, 'poison': .5, 'flying': .5, 'ghost': .5, 'steel': .5, 'fairy': .5},
+    'ghost': {'psychic': 2, 'ghost': 2, 'dark': .5, 'normal': 0},
 }
 # Seltenheit nach BST: Grenzen = Quintile der Galar-Pokémon ohne Legendäre (je ca. 20 %)
 RANK_BST = [(500, 'A'), (470, 'B'), (380, 'C'), (305, 'D'), (0, 'E')]
 EVOLI_FAMILY = {133, 134, 135, 136, 196, 197, 470, 471, 700}
+
+
+def tracks_for(types):
+    out = []
+    for track, atk in TRACK_ATTACK.items():
+        # Normal ist gegen nichts sehr effektiv: Sonderregel, der Bereich fängt Normal-Pokémon
+        if atk == 'normal':
+            if 'normal' in types: out.append(track)
+            continue
+        eff = 1.0
+        for t in types: eff *= CHART[atk].get(t, 1)
+        if eff >= 2: out.append(track)
+    return out
 
 
 def get(path):
@@ -85,11 +112,7 @@ def main():
         bst = sum(stats.values())
         legendary = s['is_legendary'] or s['is_mythical']
         rank = 'S' if legendary else next(r for lim, r in RANK_BST if bst >= lim)
-        tracks = []
-        for track, atk in TRACK_ATTACK.items():
-            eff = 1.0
-            for t in types: eff *= CHART[atk].get(t, 1)
-            if eff >= 2: tracks.append(track)
+        tracks = tracks_for(types)
         flav = [e['flavor_text'] for e in s['flavor_text_entries'] if e['language']['name'] == 'de' and e['version']['name'] in ('sword', 'shield')]
         out.append({
             'dex': i,
@@ -117,5 +140,12 @@ def main():
     print(f'{len(out)} Pokémon -> content/pokemon.json')
 
 
+def retrack():
+    data = json.load(open(OUT, encoding='utf-8'))
+    for p in data: p['auto_tracks'] = tracks_for([t for t in (p['type1'], p['type2']) if t])
+    json.dump(data, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+    print(f'{len(data)} Pokémon: Bereiche neu berechnet')
+
+
 if __name__ == '__main__':
-    main()
+    retrack() if '--tracks' in sys.argv else main()
