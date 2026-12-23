@@ -12,6 +12,7 @@ import { useCry, useSpeciesCry } from '../lib/sound'
 import { isQuestUnlocked, questMatchesTrack, trackLevel } from '../lib/selectors'
 import { supabase } from '../lib/supabase'
 import type { Quest } from '../lib/types'
+import { BattleThumbs, useBattle } from '../pokemon/Battle'
 import { usePokemon } from '../pokemon/PokemonProvider'
 import { TypeBackground } from '../pokemon/TypeBackground'
 import { PokeImg, PokeLevelBar, RankBadge } from '../pokemon/ui'
@@ -215,20 +216,14 @@ export function Home() {
 
 export function QuestRow({ quest, locked = false }: { quest: Quest; locked?: boolean }) {
   const { trackColor, theme } = useTheme()
-  const { encounters, species, mine, team } = usePokemon()
-  const { profile } = useAuth()
+  const battle = useBattle(locked ? null : quest)
+  const { enc, wild: sp, owned, fighter: fsp } = battle
   const mainTrack = Object.entries(quest.track_xp_splits_json ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0]
-  const enc = locked ? undefined : encounters[quest.id]
-  const sp = enc ? species[enc.dex] : undefined
-  const owned = sp ? mine[sp.dex] : undefined
-  // Angreifer: Team-Slot des Quest-Bereichs, sonst Main
-  const fighterDex = team[quest.recommended_track_ids?.[0] ?? ''] ?? (profile?.primary_track_id ? team[profile.primary_track_id] : undefined)
-  const fsp = fighterDex ? species[fighterDex] : undefined
   return (
     <Link to={`/quest/${quest.id}`}>
       <Card className={`mb-2 flex items-center gap-3 ${locked ? 'text-muted' : ''}`}>
         <div className="w-1.5 self-stretch rounded-full" style={{ background: mainTrack ? trackColor(quest.recommended_track_ids?.[0] ?? mainTrack) : undefined }} />
-        {sp && <PokeImg sp={sp} size={48} thumb />}
+        <BattleThumbs battle={battle} />
         <div className="flex-1 min-w-0">
           <p className="font-semibold">{quest.title}</p>
           <p className="text-xs text-muted">{quest.video_id && <span className="font-bold text-primary">Video · </span>}{quest.est_duration_min} Min. · {quest.total_xp} XP</p>

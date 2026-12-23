@@ -13,8 +13,8 @@ import { useCry, useSpeciesCry } from '../lib/sound'
 import { supabase } from '../lib/supabase'
 import { youtubeEmbedUrl, youtubeUrl } from '../lib/youtube'
 import type { Exercise, Quest, QuestRating as Rating, Segment } from '../lib/types'
-import { usePokemon } from '../pokemon/PokemonProvider'
-import { PokeImg, TypeBadges } from '../pokemon/ui'
+import { BattleCard, useBattle } from '../pokemon/Battle'
+import { PokeImg } from '../pokemon/ui'
 import { useTheme } from '../theme/ThemeProvider'
 
 const KIND_LABEL = { warmup: 'Aufwärmen', work: 'Belastung', rest: 'Pause', cooldown: 'Cool-down' }
@@ -50,7 +50,6 @@ export function QuestPlayer() {
   const { profile } = useAuth()
   // Der GM sieht denselben Bildschirm wie die Spielerin, gebucht wird nichts
   const preview = profile?.role === 'admin'
-  const poke = usePokemon()
   const { t, trackName, theme } = useTheme()
   const [quest, setQuest] = useState<Quest | null>(null)
   const [index, setIndex] = useState(-1) // -1 = Übersicht
@@ -82,13 +81,8 @@ export function QuestPlayer() {
     })
   }, [id])
 
-  // Begegnung und kämpfendes Pokémon (Team-Slot des Quest-Bereichs, sonst Main)
-  const enc = quest ? poke.encounters[quest.id] : undefined
-  const encSp = enc ? poke.species[enc.dex] : undefined
-  const fightTrack = quest?.recommended_track_ids?.[0] ?? null
-  const fighterDex = (fightTrack && poke.team[fightTrack]) || (profile?.primary_track_id ? poke.team[profile.primary_track_id] : undefined)
-  const fighter = fighterDex ? poke.mine[fighterDex] : undefined
-  const fighterSp = fighterDex ? poke.species[fighterDex] : undefined
+  const battle = useBattle(quest)
+  const { wild, fighter: fighterSp, fighterMon: fighter } = battle
 
   const guideFor = (sg: Segment | undefined) => (sg?.exercises ?? []).map((x) => exercises[x]).filter(Boolean)
 
@@ -130,7 +124,7 @@ export function QuestPlayer() {
     if (!quest?.video_id) run(0) // Videotraining: kein Timer, das Video gibt den Takt vor
     // Ruf des kämpfenden Pokémon, sonst der des Bereichs
     if (fighterSp?.cry_url || fighterSp?.cry_legacy_url) speciesCry(fighterSp)
-    else cry(fightTrack)
+    else cry(quest?.recommended_track_ids?.[0] ?? null)
   }
 
   useEffect(() => () => void wakeLock.current?.release().catch(() => {}), [])
@@ -201,24 +195,8 @@ export function QuestPlayer() {
             <span key={k} className="text-xs px-2 py-1 rounded-full bg-line">{trackName(k)} {v} %</span>
           ))}
         </div>
-        {encSp && (
-          <Card className="mt-4 flex items-center gap-3">
-            <button type="button" onClick={() => speciesCry(encSp)} aria-label={`${encSp.name_de} rufen`} className="shrink-0 transition-transform active:scale-95">
-              <PokeImg sp={encSp} size={96} />
-            </button>
-            <div className="flex-1 min-w-0">
-              <p className="text-xs uppercase tracking-wide text-muted">Wildes Pokémon</p>
-              <p className="font-display text-lg font-bold flex items-center gap-2">{encSp.name_de}</p>
-              <p className="flex items-center gap-2"><TypeBadges sp={encSp} small /><span className="text-xs text-muted">Seltenheit {encSp.rank}</span></p>
-              <p className="text-xs mt-1">
-                {poke.mine[encSp.dex] ? <span className="text-muted">Schon gefangen ({poke.mine[encSp.dex].caught_count}×)</span> : <span className="font-bold text-primary">Neu im Pokédex</span>}
-                {enc?.shiny_chance && <span className="text-amber-600 font-semibold"> · Shiny-Chance 10 %</span>}
-              </p>
-              <p className="text-xs text-muted mt-1">Schaffst du das Training, fängst du es.</p>
-            </div>
-          </Card>
-        )}
-        {fighterSp && fighter && (
+        <BattleCard battle={battle} />
+        {!wild && fighterSp && fighter && (
           <p className="text-sm mt-2 flex items-center gap-2">
             <PokeImg sp={fighterSp} size={28} thumb />
             <span>Es kämpft <b>{fighterSp.name_de}</b> (Lv. {fighter.level}/{fighter.max_level}) und bekommt die XP.</span>
