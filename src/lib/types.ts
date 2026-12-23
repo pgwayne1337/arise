@@ -34,6 +34,9 @@ export interface Quest {
   video_id: string | null
   assigned_to: string | null
   active: boolean
+  /** Freigabe durch den GM, active folgt daraus */
+  approval: 'open' | 'approved' | 'rejected'
+  needs_check: boolean
   /** Ab diesem Rang spielbar */
   min_tier_code: Exclude<TierCode, ''>
   weekly_category: string | null

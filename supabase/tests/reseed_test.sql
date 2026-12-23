@@ -10,3 +10,6 @@ do $$ begin
   end;
 end $$;
 reset role;
+do $$ begin
+  assert (select count(*) from quests where not is_custom and approval = 'approved' and active) = (select count(*) from quests where not is_custom), 'Freigaben nach Seed erhalten';
+end $$;

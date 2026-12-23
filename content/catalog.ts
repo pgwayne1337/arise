@@ -24,7 +24,7 @@ export interface QuestDef {
   video?: string
   /** Belohnungsfaktor für sehr lockere Einheiten (Standard 1) */
   effort?: number
-  /** Ausgeschaltet anlegen, bis der GM das Video geprüft hat */
+  /** Inhalt nach Titel unklar, der GM soll vor der Freigabe genauer hinsehen */
   review?: boolean
   /** Ab diesem Rang im Bereich spielbar (Standard E). Bei Kombis zählt der niedrigere Rang der beiden Basis-Bereiche. */
   minTier?: 'E' | 'D' | 'C' | 'B' | 'A' | 'S'

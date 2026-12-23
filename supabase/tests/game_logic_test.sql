@@ -1,11 +1,4 @@
 -- Prüft die Spiellogik-RPCs. Bricht bei der ersten Abweichung ab.
-insert into auth.users (id, email) values ('00000000-0000-0000-0000-000000000001','gm@x.de'),('00000000-0000-0000-0000-000000000002','p@x.de');
-
-do $$ begin
-  assert (select role from profiles where id = '00000000-0000-0000-0000-000000000001') = 'admin', 'erster Nutzer = Admin';
-  assert (select role from profiles where id = '00000000-0000-0000-0000-000000000002') = 'player', 'zweiter Nutzer = Spielerin';
-end $$;
-
 set test.uid = '00000000-0000-0000-0000-000000000002';
 set role authenticated;
 

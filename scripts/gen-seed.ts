@@ -94,16 +94,16 @@ for (const ex of EXERCISES) {
     video_url = coalesce(exercises.video_url, excluded.video_url), updated_at = now();`)
 }
 const reward = (x: { duration: number; effort?: number }, k: 'points' | 'xp') => Math.round((QUEST_REWARD[x.duration][k] * (x.effort ?? 1)) / 5) * 5
-// active wird nur beim Anlegen gesetzt, danach schaltet der GM
+// approval bleibt beim Seed unberührt: neue Trainings sind offen, der GM gibt sie frei
 for (const x of questsWithExercises) {
   out.push(`insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
-    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, needs_check)
   values (${q(x.id)}, ${q(x.title)}, ${q(x.description)}, ${x.duration}, ${qj(x.segments)}, ${q(splitJson(x.split))}, ${reward(x, 'xp')}, ${reward(x, 'points')}, ${q(x.minTier ?? 'E')},
-    ${q(x.weekly_category)}, ${q(x.intensity_tier)}, ${q(x.patterns)}, ${q([x.track])}, ${q(x.video ?? null)}, ${q(!x.review)})
+    ${q(x.weekly_category)}, ${q(x.intensity_tier)}, ${q(x.patterns)}, ${q([x.track])}, ${q(x.video ?? null)}, ${q(Boolean(x.review))})
   on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
     segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
     base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
-    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;`)
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id, needs_check = excluded.needs_check;`)
 }
 // Pokémon-Stammdaten: nur Quellfelder aktualisieren, GM-Felder und Bilder bleiben unberührt
 const SPECIES_COLS = ['dex', 'slug', 'name_de', 'name_en', 'genus_de', 'flavor_de', 'type1', 'type2', 'generation', 'is_legendary', 'is_mythical',

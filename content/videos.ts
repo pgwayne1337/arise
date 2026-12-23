@@ -3,7 +3,7 @@ import type { QuestDef } from './catalog.ts'
 /*
  * Videotrainings: das ganze Workout läuft im eingebetteten YouTube-Video. Niveau, Aufteilung und Belohnungsfaktor (effort)
  * sind nach Titel und Kanal geschätzt. Dauer = Videolänge auf 5 Minuten gerundet.
- * review: true legt das Training ausgeschaltet an, der GM sieht es an und schaltet es unter "Videos" ein.
+ * review: true markiert Trainings, die der GM vor der Freigabe besonders genau ansehen soll.
  */
 type Extra = Partial<Pick<QuestDef, 'minTier' | 'effort' | 'review' | 'intensity_tier'>>
 const make = (track: string, split: QuestDef['split'], category: QuestDef['weekly_category']) =>
