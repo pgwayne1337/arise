@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { Button, Card, ErrorText, Field, Modal, SectionTitle, inputClass } from '../components/ui'
 import { autoPrice } from '../engine/pricing'
+import { VideoAdmin } from './Videos'
 import { useAuth } from '../lib/auth'
 import { todayLocal } from '../lib/date'
 import { errorMessage } from '../lib/errors'
@@ -14,7 +15,7 @@ import { ExerciseAdmin, FilePick, ThemeImages, uploadImage } from './Media'
 
 const STATUS_LABEL: Record<OrderStatus, string> = { ordered: 'Bestellt', planned: 'Eingeplant', cooking: 'Kocht', completed: 'Fertig', cancelled: 'Storniert' }
 const NEXT: Partial<Record<OrderStatus, OrderStatus>> = { ordered: 'planned', planned: 'cooking', cooking: 'completed' }
-const TABS = ['Bestellungen', 'Shop', 'Spielerin', 'Quest senden', 'Bilder', 'Übungen', 'Pokédex'] as const
+const TABS = ['Bestellungen', 'Shop', 'Spielerin', 'Videos', 'Quest senden', 'Bilder', 'Übungen', 'Pokédex'] as const
 
 export function Admin() {
   const [tab, setTab] = useState<(typeof TABS)[number]>('Bestellungen')
@@ -40,6 +41,7 @@ export function Admin() {
       {tab === 'Shop' && <ShopAdmin />}
       {tab === 'Spielerin' && player && <PlayerAdmin player={player} onSaved={setPlayer} />}
       {tab === 'Quest senden' && player && <AdhocQuest player={player} />}
+      {tab === 'Videos' && <VideoAdmin />}
       {tab === 'Bilder' && <ThemeImages />}
       {tab === 'Pokédex' && <PokedexAdmin />}
       {tab === 'Übungen' && <ExerciseAdmin />}

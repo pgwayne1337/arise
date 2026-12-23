@@ -127,3 +127,15 @@ do $$ begin
   exception when check_violation then null;
   end;
 end $$;
+do $$ begin
+  assert (select count(*) from quests where video_id is not null and not active) = 8, 'zu prüfende Videos sind ausgeschaltet';
+end $$;
+-- GM darf ein- und ausschalten, Spielerin nicht
+set test.uid = '00000000-0000-0000-0000-000000000002'; set role authenticated;
+update quests set active = false where id = 'vid_core_10';
+reset role;
+do $$ begin assert (select active from quests where id = 'vid_core_10'), 'Spielerin kann nicht ausschalten'; end $$;
+set test.uid = '00000000-0000-0000-0000-000000000001'; set role authenticated;
+update quests set active = false where id = 'vid_core_10';
+reset role;
+do $$ begin assert not (select active from quests where id = 'vid_core_10'), 'GM schaltet aus'; end $$;

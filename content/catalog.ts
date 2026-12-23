@@ -24,6 +24,8 @@ export interface QuestDef {
   video?: string
   /** Belohnungsfaktor für sehr lockere Einheiten (Standard 1) */
   effort?: number
+  /** Ausgeschaltet anlegen, bis der GM das Video geprüft hat */
+  review?: boolean
   /** Ab diesem Rang im Bereich spielbar (Standard E). Bei Kombis zählt der niedrigere Rang der beiden Basis-Bereiche. */
   minTier?: 'E' | 'D' | 'C' | 'B' | 'A' | 'S'
   split: Split
@@ -39,7 +41,9 @@ export const QUEST_REWARD: Record<number, { points: number; xp: number }> = {
   10: { points: 45, xp: 70 },
   15: { points: 70, xp: 110 },
   20: { points: 100, xp: 155 },
+  25: { points: 130, xp: 205 },
   30: { points: 165, xp: 255 },
+  35: { points: 200, xp: 310 },
   40: { points: 240, xp: 370 },
 }
 

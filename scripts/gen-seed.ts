@@ -1,7 +1,10 @@
 // Erzeugt supabase/seed.sql aus content/catalog.ts. Idempotent (upsert), überschreibt keine Shop-Änderungen.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { DAILIES, MISSIONS, QUESTS, QUEST_REWARD, SHOP, TIERS, TRACKS, splitJson } from '../content/catalog.ts'
+import { DAILIES, MISSIONS, QUESTS as BASE_QUESTS, QUEST_REWARD, SHOP, TIERS, TRACKS, splitJson } from '../content/catalog.ts'
+import { VIDEO_QUESTS } from '../content/videos.ts'
 import { EXERCISES } from '../content/exercises.ts'
+
+const QUESTS = [...BASE_QUESTS, ...VIDEO_QUESTS]
 
 interface Species { dex: number; [k: string]: unknown }
 const POKEMON: Species[] = JSON.parse(readFileSync(new URL('../content/pokemon.json', import.meta.url), 'utf8'))
@@ -18,6 +21,14 @@ const q = (v: unknown): string => {
 const qj = (v: unknown): string => `${q(JSON.stringify(v))}::jsonb`
 
 const errors: string[] = []
+for (const key of ['id', 'video'] as const) {
+  const seen = new Set<string>()
+  for (const x of QUESTS) {
+    const v = x[key]
+    if (v && seen.has(v)) errors.push(`Quest-${key} doppelt: ${v}`)
+    if (v) seen.add(v)
+  }
+}
 for (const quest of QUESTS) {
   if (quest.video && !/^[A-Za-z0-9_-]{11}$/.test(quest.video)) errors.push(`${quest.id}: ungültige Video-ID`)
   const total = quest.segments.reduce((s, x) => s + x.seconds, 0)
@@ -83,11 +94,12 @@ for (const ex of EXERCISES) {
     video_url = coalesce(exercises.video_url, excluded.video_url), updated_at = now();`)
 }
 const reward = (x: { duration: number; effort?: number }, k: 'points' | 'xp') => Math.round((QUEST_REWARD[x.duration][k] * (x.effort ?? 1)) / 5) * 5
+// active wird nur beim Anlegen gesetzt, danach schaltet der GM
 for (const x of questsWithExercises) {
   out.push(`insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
-    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id)
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
   values (${q(x.id)}, ${q(x.title)}, ${q(x.description)}, ${x.duration}, ${qj(x.segments)}, ${q(splitJson(x.split))}, ${reward(x, 'xp')}, ${reward(x, 'points')}, ${q(x.minTier ?? 'E')},
-    ${q(x.weekly_category)}, ${q(x.intensity_tier)}, ${q(x.patterns)}, ${q([x.track])}, ${q(x.video ?? null)})
+    ${q(x.weekly_category)}, ${q(x.intensity_tier)}, ${q(x.patterns)}, ${q([x.track])}, ${q(x.video ?? null)}, ${q(!x.review)})
   on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
     segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
     base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
