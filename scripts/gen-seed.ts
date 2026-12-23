@@ -89,8 +89,8 @@ MISSIONS.forEach((m, i) => {
     track_xp_splits_json = excluded.track_xp_splits_json, sort_order = excluded.sort_order;`)
 })
 for (const ex of EXERCISES) {
-  out.push(`insert into exercises (id, name, steps, mistake, easier, image_urls, video_url) values (${q(ex.id)}, ${q(ex.name)}, ${q(ex.steps)}, ${q(ex.mistake)}, ${q(ex.easier ?? null)}, ${q(ex.images ?? [])}, ${q(ex.video ?? null)})
-  on conflict (id) do update set name = excluded.name, steps = excluded.steps, mistake = excluded.mistake, easier = excluded.easier, image_urls = excluded.image_urls,
+  out.push(`insert into exercises (id, name, steps, mistake, easier, image_urls, image_optional, video_url) values (${q(ex.id)}, ${q(ex.name)}, ${q(ex.steps)}, ${q(ex.mistake)}, ${q(ex.easier ?? null)}, ${q(ex.images ?? [])}, ${q(Boolean(ex.imageOptional))}, ${q(ex.video ?? null)})
+  on conflict (id) do update set name = excluded.name, steps = excluded.steps, mistake = excluded.mistake, easier = excluded.easier, image_urls = excluded.image_urls, image_optional = excluded.image_optional,
     video_url = coalesce(exercises.video_url, excluded.video_url), updated_at = now();`)
 }
 const reward = (x: { duration: number; effort?: number }, k: 'points' | 'xp') => Math.round((QUEST_REWARD[x.duration][k] * (x.effort ?? 1)) / 5) * 5

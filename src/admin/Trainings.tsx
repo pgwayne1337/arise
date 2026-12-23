@@ -91,7 +91,7 @@ export function TrainingAdmin() {
     const segs = q.segments_json.filter((s) => s.kind !== 'rest')
     const noGuide = [...new Set(segs.filter((s) => !s.exercises?.some((id) => exercises[id])).map((s) => s.label))]
     const used = [...new Set(segs.flatMap((s) => s.exercises ?? []))].map((id) => exercises[id]).filter(Boolean)
-    const noImage = used.filter((e) => !e.custom_image_url && e.image_urls.length === 0).map((e) => (e.video_url ? `${e.name} (Video vorhanden)` : e.name))
+    const noImage = used.filter((e) => !e.image_optional && !e.custom_image_url && e.image_urls.length === 0).map((e) => (e.video_url ? `${e.name} (Video vorhanden)` : e.name))
     return [...(noGuide.length ? [`Ohne Anleitung: ${noGuide.join('; ')}`] : []), ...(noImage.length ? [`Ohne Bild: ${noImage.join('; ')}`] : [])]
   }
 

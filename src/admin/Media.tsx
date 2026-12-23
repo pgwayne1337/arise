@@ -211,7 +211,7 @@ export function ExerciseAdmin() {
   }
 
   const visible = list.filter((e) => e.name.toLowerCase().includes(filter.toLowerCase()))
-  const missing = list.filter((e) => !e.custom_image_url && e.image_urls.length === 0).length
+  const missing = list.filter((e) => !e.image_optional && !e.custom_image_url && e.image_urls.length === 0).length
 
   return (
     <div>
@@ -226,7 +226,7 @@ export function ExerciseAdmin() {
                 {img ? <img src={img} alt="" className="w-16 h-16 object-contain rounded bg-white" /> : <div className="w-16 h-16 rounded bg-line flex items-center justify-center text-xs text-muted">kein Bild</div>}
                 <div className="flex-1">
                   <p className="font-semibold">{e.name}</p>
-                  <p className="text-xs text-muted">{e.custom_image_url ? 'Eigenes Bild' : e.image_urls.length ? 'Bild aus Datenbank' : 'Bild fehlt'}{e.video_url ? ' · Video' : ''}</p>
+                  <p className="text-xs text-muted">{e.custom_image_url ? 'Eigenes Bild' : e.image_urls.length ? 'Bild aus Datenbank' : e.image_optional ? 'Kein Bild nötig' : 'Bild fehlt'}{e.video_url ? ' · Video' : ''}</p>
                 </div>
                 <Button variant="ghost" className="text-sm px-3 py-1" onClick={() => { setOpen(open === e.id ? null : e.id); setVideo(e.video_url ?? '') }}>
                   {open === e.id ? 'Schließen' : 'Bearbeiten'}
