@@ -841,32 +841,224 @@ insert into quests (id, title, description, est_duration_min, segments_json, tra
     movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
 insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
     weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
-  values ('vid_fb_oberkoerper_10', 'Oberkörper kurz und knackig', 'Mit Kurzhanteln. Englisches Video von FitnessBlender.', 10, '[{"label":"Videotraining","seconds":600,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 70, 45, 'D',
-    'strength', 'moderate', array[]::text[], array['track_strength']::text[], 'xRt4LSANIoU', true)
+  values ('vid_ks_ruecken_15', 'Oberer Rücken und Arme', 'Kräftigung für eine bessere Haltung. Video von Katja Seifried.', 15, '[{"label":"Videotraining","seconds":900,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 110, 70, 'E',
+    'strength', 'moderate', array[]::text[], array['track_strength']::text[], 'UBnPrkgVIsg', true)
   on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
     segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
     base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
     movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
 insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
     weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
-  values ('vid_fb_arme_20', 'Starke Arme', 'Arme, Schultern, Brust und oberer Rücken. Englisches Video von FitnessBlender.', 20, '[{"label":"Videotraining","seconds":1200,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 155, 100, 'D',
-    'strength', 'moderate', array[]::text[], array['track_strength']::text[], 'NDw5dxst_ls', true)
+  values ('vid_ks_schultern_10', 'Schultern, Arme und Nacken', 'Kurzes Krafttraining im Stehen. Video von Katja Seifried.', 10, '[{"label":"Videotraining","seconds":600,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 70, 45, 'E',
+    'strength', 'low', array[]::text[], array['track_strength']::text[], 'g33XOwK784c', true)
   on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
     segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
     base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
     movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
 insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
     weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
-  values ('vid_fb_core_15', 'Starke Körpermitte', 'Kraft und Stabilität. Englisches Video von FitnessBlender.', 15, '[{"label":"Videotraining","seconds":900,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 110, 70, 'D',
-    'strength', 'moderate', array[]::text[], array['track_strength']::text[], 'eZoRFLJ89nQ', true)
+  values ('vid_ks_arme_20', 'Arme und Schultern mit Hanteln', 'Mit 2 Kurzhanteln. Video von Katja Seifried.', 20, '[{"label":"Videotraining","seconds":1200,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 155, 100, 'D',
+    'strength', 'moderate', array[]::text[], array['track_strength']::text[], 'jj1AvV_6dxw', true)
   on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
     segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
     base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
     movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
 insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
     weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
-  values ('vid_fb_bauch_10', 'Bauchtraining im Stehen', 'Ganz ohne Matte. Englisches Video von FitnessBlender.', 10, '[{"label":"Videotraining","seconds":600,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 70, 45, 'E',
-    'strength', 'moderate', array[]::text[], array['track_strength']::text[], '08Bi8hMdwa4', false)
+  values ('vid_ks_core_arme_20', 'Core und Arme im Stehen', 'Mit Hantel, ohne Matte. Video von Katja Seifried.', 20, '[{"label":"Videotraining","seconds":1200,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 155, 100, 'D',
+    'strength', 'moderate', array[]::text[], array['track_strength']::text[], 'XVisoamlHEI', false)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_ks_core_20', 'Core-Pilates', 'Für eine starke Körpermitte. Video von Katja Seifried.', 20, '[{"label":"Videotraining","seconds":1200,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 155, 100, 'D',
+    'strength', 'moderate', array[]::text[], array['track_strength']::text[], '0UHqNn-XJvg', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_ks_pilates_30', 'Pilates für Einsteiger', 'Sanftes Ganzkörper-Workout. Video von Katja Seifried.', 30, '[{"label":"Videotraining","seconds":1800,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 255, 165, 'E',
+    'strength', 'low', array[]::text[], array['track_strength']::text[], 'UOKFNSz6mK4', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_ks_bbp_20', 'Bauch, Beine, Po für Einsteiger', 'Gelenkschonend und ohne Springen. Video von Katja Seifried.', 20, '[{"label":"Videotraining","seconds":1200,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 155, 100, 'E',
+    'strength', 'moderate', array[]::text[], array['track_strength']::text[], 'JgFkGojS-yw', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_ks_ruecken_20', 'Sanfte Rückenpflege', 'Wohltuende Übungen im Stand. Video von Katja Seifried.', 20, '[{"label":"Videotraining","seconds":1200,"kind":"work"}]'::jsonb, '{"track_strength":15,"track_endurance":15,"track_weightloss":70}'::jsonb, 125, 80, 'E',
+    'mobility', 'low', array[]::text[], array['track_weightloss']::text[], '3ahEL8zySis', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_ks_yoga_20', 'Achtsames Yoga', 'Sanfte Bewegung und innere Balance. Video von Katja Seifried.', 20, '[{"label":"Videotraining","seconds":1200,"kind":"work"}]'::jsonb, '{"track_strength":15,"track_endurance":15,"track_weightloss":70}'::jsonb, 155, 100, 'E',
+    'mobility', 'low', array[]::text[], array['track_weightloss']::text[], 'iOpYxXQQCjU', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_ks_mobility_15', 'Beweglich im Stehen', 'Entspanntes Dehnen für den ganzen Körper. Video von Katja Seifried.', 15, '[{"label":"Videotraining","seconds":900,"kind":"work"}]'::jsonb, '{"track_strength":15,"track_endurance":15,"track_weightloss":70}'::jsonb, 75, 50, 'E',
+    'mobility', 'low', array[]::text[], array['track_weightloss']::text[], 'Ecs884l-2tw', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_ks_nacken_15', 'Nacken und Schultern lösen', 'Mobilisation und Dehnung. Video von Katja Seifried.', 15, '[{"label":"Videotraining","seconds":900,"kind":"work"}]'::jsonb, '{"track_strength":15,"track_endurance":15,"track_weightloss":70}'::jsonb, 75, 50, 'E',
+    'mobility', 'low', array[]::text[], array['track_weightloss']::text[], 'gJ4SnSD_Okc', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_ks_dehnen_25', 'Ganzkörper-Dehnung', 'Beweglichkeit und Entspannung. Video von Katja Seifried.', 25, '[{"label":"Videotraining","seconds":1500,"kind":"work"}]'::jsonb, '{"track_strength":15,"track_endurance":15,"track_weightloss":70}'::jsonb, 145, 90, 'E',
+    'mobility', 'low', array[]::text[], array['track_weightloss']::text[], 'fgzOOjJfo0s', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_bk_po_20', 'Po-Training für Anfänger', 'Ohne Kniebeugen und ohne Geräte. Video von BodyKiss.', 20, '[{"label":"Videotraining","seconds":1200,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 155, 100, 'E',
+    'strength', 'moderate', array[]::text[], array['track_strength']::text[], 'nbsMmwi1dJA', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_bk_beine_20', 'Po und Beine ohne Kniebeugen', 'Gelenkschonend und ohne Springen. Video von BodyKiss.', 20, '[{"label":"Videotraining","seconds":1200,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 155, 100, 'D',
+    'strength', 'moderate', array[]::text[], array['track_strength']::text[], 'fdeA6oH0B3s', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_bk_bbp_20', 'Bauch, Beine, Po', 'Gelenkschonend und ohne Springen. Video von BodyKiss.', 20, '[{"label":"Videotraining","seconds":1200,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 155, 100, 'D',
+    'strength', 'moderate', array[]::text[], array['track_strength']::text[], 'Gxj-29s0TdA', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_bk_kurz_10', 'Wohnzimmer-Workout', 'Kurz, gelenkschonend und ohne Springen. Video von BodyKiss.', 10, '[{"label":"Videotraining","seconds":600,"kind":"work"}]'::jsonb, '{"track_strength":5,"track_endurance":70,"track_weightloss":25}'::jsonb, 70, 45, 'E',
+    'zone2', 'moderate', array[]::text[], array['track_endurance']::text[], 'Bh9hJJKPE4Y', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_bk_abnehmen_30', 'Fettverbrennung für Anfänger', 'Gelenkschonend und ohne Springen. Video von BodyKiss.', 30, '[{"label":"Videotraining","seconds":1800,"kind":"work"}]'::jsonb, '{"track_strength":5,"track_endurance":70,"track_weightloss":25}'::jsonb, 255, 165, 'E',
+    'zone2', 'moderate', array[]::text[], array['track_endurance']::text[], 'eo0eOeS5FNM', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_bk_hiit_25', 'Intervalle ohne Springen', 'Gelenkschonend, aber intensiv. Video von BodyKiss.', 25, '[{"label":"Videotraining","seconds":1500,"kind":"work"}]'::jsonb, '{"track_strength":5,"track_endurance":70,"track_weightloss":25}'::jsonb, 225, 145, 'D',
+    'zone2', 'high', array[]::text[], array['track_endurance']::text[], 'Dl5sQ64p5pE', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_bk_schritte_35', '5.000 Schritte im Wohnzimmer', 'Workout auf der Stelle. Video von BodyKiss.', 35, '[{"label":"Videotraining","seconds":2100,"kind":"work"}]'::jsonb, '{"track_strength":5,"track_endurance":70,"track_weightloss":25}'::jsonb, 310, 200, 'D',
+    'zone2', 'moderate', array[]::text[], array['track_endurance']::text[], 'IuyVE776lEQ', false)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_bk_yoga_10', 'Yoga zum Lockerwerden', 'Verspannungen lösen, für Einsteiger. Video von BodyKiss.', 10, '[{"label":"Videotraining","seconds":600,"kind":"work"}]'::jsonb, '{"track_strength":15,"track_endurance":15,"track_weightloss":70}'::jsonb, 70, 45, 'E',
+    'mobility', 'low', array[]::text[], array['track_weightloss']::text[], '7umIUB0CzW4', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_hula_ks_15', 'Hula-Hoop für Einsteiger', 'Mit Kraftausdauer kombiniert. Video von Katja Seifried.', 15, '[{"label":"Videotraining","seconds":900,"kind":"work"}]'::jsonb, '{"track_strength":5,"track_endurance":70,"track_weightloss":25}'::jsonb, 110, 70, 'E',
+    'zone2', 'moderate', array[]::text[], array['track_endurance']::text[], 'kFvDugkGzUE', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_hula_bk_15', 'Hula-Hoop für die Körpermitte', 'Mit Aufwärmen. Video von BodyKiss.', 15, '[{"label":"Videotraining","seconds":900,"kind":"work"}]'::jsonb, '{"track_strength":5,"track_endurance":70,"track_weightloss":25}'::jsonb, 110, 70, 'E',
+    'zone2', 'moderate', array[]::text[], array['track_endurance']::text[], 'F9OHvu8tGJA', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_ga_arme_15', 'Arme im Stehen', 'Für alle Niveaus, mit Hanteln oder Wasserflaschen. Englisches Video von growingannanas.', 15, '[{"label":"Videotraining","seconds":900,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 110, 70, 'E',
+    'strength', 'moderate', array[]::text[], array['track_strength']::text[], 'CzrDRNcE45Y', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_ga_po_25', 'Po-Workout ohne Geräte', 'Gelenkschonend. Englisches Video von growingannanas.', 25, '[{"label":"Videotraining","seconds":1500,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 205, 130, 'D',
+    'strength', 'moderate', array[]::text[], array['track_strength']::text[], 'UkUvXHtxk9M', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_ga_sanft_25', 'Ohne Kniebeugen, ohne Springen', 'Auch ohne Ausfallschritte. Englisches Video von growingannanas.', 25, '[{"label":"Videotraining","seconds":1500,"kind":"work"}]'::jsonb, '{"track_strength":5,"track_endurance":70,"track_weightloss":25}'::jsonb, 205, 130, 'D',
+    'zone2', 'moderate', array[]::text[], array['track_endurance']::text[], 'GrWJStYFt7c', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_ga_voll_35', 'Ganzkörper ohne Springen', 'Ohne Kniebeugen und Ausfallschritte. Englisches Video von growingannanas.', 35, '[{"label":"Videotraining","seconds":2100,"kind":"work"}]'::jsonb, '{"track_strength":5,"track_endurance":70,"track_weightloss":25}'::jsonb, 340, 220, 'C',
+    'zone2', 'high', array[]::text[], array['track_endurance']::text[], '7896bmt7xdw', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_ga_hiit_35', 'Intervalle: sanft zu den Gelenken', 'Ohne Kniebeugen, Ausfallschritte und Sprünge. Englisches Video von growingannanas.', 35, '[{"label":"Videotraining","seconds":2100,"kind":"work"}]'::jsonb, '{"track_strength":5,"track_endurance":70,"track_weightloss":25}'::jsonb, 370, 240, 'C',
+    'zone2', 'high', array[]::text[], array['track_endurance']::text[], 'z6BWfLVr_fA', true)
+  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
+    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
+insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
+  values ('vid_ga_gute_laune_10', 'Gute-Laune-Cardio', 'Zur Musik, für Anfänger. Englisches Video von growingannanas.', 10, '[{"label":"Videotraining","seconds":600,"kind":"work"}]'::jsonb, '{"track_strength":5,"track_endurance":70,"track_weightloss":25}'::jsonb, 70, 45, 'E',
+    'zone2', 'moderate', array[]::text[], array['track_endurance']::text[], '-PIPXeNzyIk', false)
   on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
     segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
     base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
@@ -883,46 +1075,6 @@ insert into quests (id, title, description, est_duration_min, segments_json, tra
     weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
   values ('vid_fb_cardio_10', 'Cardio zum Wohlfühlen', 'Lockerer Einstieg für Anfänger. Englisches Video von FitnessBlender.', 10, '[{"label":"Videotraining","seconds":600,"kind":"work"}]'::jsonb, '{"track_strength":5,"track_endurance":70,"track_weightloss":25}'::jsonb, 70, 45, 'E',
     'zone2', 'low', array[]::text[], array['track_endurance']::text[], 'SibjPw9Khz4', true)
-  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
-    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
-    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
-    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
-insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
-    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
-  values ('vid_fb_cardio_25', 'Ruhiges Cardio für Anfänger', 'Geringe Belastung, mittlere Länge. Englisches Video von FitnessBlender.', 25, '[{"label":"Videotraining","seconds":1500,"kind":"work"}]'::jsonb, '{"track_strength":5,"track_endurance":70,"track_weightloss":25}'::jsonb, 205, 130, 'E',
-    'zone2', 'moderate', array[]::text[], array['track_endurance']::text[], 'gvLAtoKVvAM', false)
-  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
-    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
-    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
-    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
-insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
-    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
-  values ('vid_fb_leise_20', 'Leises Cardio ohne Hüpfen', 'Auch für die Mietwohnung. Englisches Video von FitnessBlender.', 20, '[{"label":"Videotraining","seconds":1200,"kind":"work"}]'::jsonb, '{"track_strength":5,"track_endurance":70,"track_weightloss":25}'::jsonb, 155, 100, 'E',
-    'zone2', 'moderate', array[]::text[], array['track_endurance']::text[], 'YaJryQEsT94', false)
-  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
-    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
-    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
-    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
-insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
-    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
-  values ('vid_fb_core_cardio_30', 'Core und sanftes Cardio', 'Ausdauer und Körpermitte ohne Geräte. Englisches Video von FitnessBlender.', 30, '[{"label":"Videotraining","seconds":1800,"kind":"work"}]'::jsonb, '{"track_strength":5,"track_endurance":70,"track_weightloss":25}'::jsonb, 255, 165, 'D',
-    'zone2', 'moderate', array[]::text[], array['track_endurance']::text[], 'mVWc2l4byiQ', false)
-  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
-    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
-    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
-    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
-insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
-    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
-  values ('vid_fb_dehnen_15', 'Dehnen zum Wohlfühlen', 'Entspannter Ausklang. Englisches Video von FitnessBlender.', 15, '[{"label":"Videotraining","seconds":900,"kind":"work"}]'::jsonb, '{"track_strength":15,"track_endurance":15,"track_weightloss":70}'::jsonb, 75, 50, 'E',
-    'mobility', 'low', array[]::text[], array['track_weightloss']::text[], 'P8DOZRtIIEQ', true)
-  on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
-    segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
-    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
-    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;
-insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
-    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, active)
-  values ('vid_fb_dehnen_30', 'Dehnen für guten Schlaf', 'Ganzkörper, zum Stressabbau. Englisches Video von FitnessBlender.', 30, '[{"label":"Videotraining","seconds":1800,"kind":"work"}]'::jsonb, '{"track_strength":15,"track_endurance":15,"track_weightloss":70}'::jsonb, 180, 115, 'E',
-    'mobility', 'low', array[]::text[], array['track_weightloss']::text[], 'tf77HZVDI80', true)
   on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
     segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
     base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,

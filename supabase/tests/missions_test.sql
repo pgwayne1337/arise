@@ -128,7 +128,7 @@ do $$ begin
   end;
 end $$;
 do $$ begin
-  assert (select count(*) from quests where video_id is not null and not active) = 8, 'zu prüfende Videos sind ausgeschaltet';
+  assert (select count(*) from quests where video_id is not null and not active) = 7, 'zu prüfende Videos sind ausgeschaltet';
 end $$;
 -- GM darf ein- und ausschalten, Spielerin nicht
 set test.uid = '00000000-0000-0000-0000-000000000002'; set role authenticated;
