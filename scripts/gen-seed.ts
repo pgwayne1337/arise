@@ -19,6 +19,7 @@ const qj = (v: unknown): string => `${q(JSON.stringify(v))}::jsonb`
 
 const errors: string[] = []
 for (const quest of QUESTS) {
+  if (quest.video && !/^[A-Za-z0-9_-]{11}$/.test(quest.video)) errors.push(`${quest.id}: ungültige Video-ID`)
   const total = quest.segments.reduce((s, x) => s + x.seconds, 0)
   if (total !== quest.duration * 60) errors.push(`${quest.id}: ${total}s statt ${quest.duration * 60}s`)
   if (!QUEST_REWARD[quest.duration]) errors.push(`${quest.id}: keine Belohnung für ${quest.duration} Min.`)
@@ -34,7 +35,7 @@ const questsWithExercises = QUESTS.map((x) => ({
   ...x,
   segments: x.segments.map((sg) => {
     const ids = byLabel.get(sg.label)
-    if (!ids && sg.kind === 'work') unmatched.add(sg.label)
+    if (!ids && sg.kind === 'work' && !x.video) unmatched.add(sg.label)
     return ids ? { ...sg, exercises: ids } : sg
   }),
 }))
@@ -81,15 +82,16 @@ for (const ex of EXERCISES) {
   on conflict (id) do update set name = excluded.name, steps = excluded.steps, mistake = excluded.mistake, easier = excluded.easier, image_urls = excluded.image_urls,
     video_url = coalesce(exercises.video_url, excluded.video_url), updated_at = now();`)
 }
+const reward = (x: { duration: number; effort?: number }, k: 'points' | 'xp') => Math.round((QUEST_REWARD[x.duration][k] * (x.effort ?? 1)) / 5) * 5
 for (const x of questsWithExercises) {
   out.push(`insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
-    weekly_category, intensity_tier, movement_patterns, recommended_track_ids)
-  values (${q(x.id)}, ${q(x.title)}, ${q(x.description)}, ${x.duration}, ${qj(x.segments)}, ${q(splitJson(x.split))}, ${QUEST_REWARD[x.duration].xp}, ${QUEST_REWARD[x.duration].points}, ${q(x.minTier ?? 'E')},
-    ${q(x.weekly_category)}, ${q(x.intensity_tier)}, ${q(x.patterns)}, ${q([x.track])})
+    weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id)
+  values (${q(x.id)}, ${q(x.title)}, ${q(x.description)}, ${x.duration}, ${qj(x.segments)}, ${q(splitJson(x.split))}, ${reward(x, 'xp')}, ${reward(x, 'points')}, ${q(x.minTier ?? 'E')},
+    ${q(x.weekly_category)}, ${q(x.intensity_tier)}, ${q(x.patterns)}, ${q([x.track])}, ${q(x.video ?? null)})
   on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
     segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
     base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
-    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids;`)
+    movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id;`)
 }
 // Pokémon-Stammdaten: nur Quellfelder aktualisieren, GM-Felder und Bilder bleiben unberührt
 const SPECIES_COLS = ['dex', 'slug', 'name_de', 'name_en', 'genus_de', 'flavor_de', 'type1', 'type2', 'generation', 'is_legendary', 'is_mythical',

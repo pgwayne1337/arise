@@ -20,6 +20,10 @@ export interface QuestDef {
   description: string
   track: string
   duration: number
+  /** YouTube-ID: das ganze Workout läuft im Video. Intensität und Belohnung sind dann geschätzt. */
+  video?: string
+  /** Belohnungsfaktor für sehr lockere Einheiten (Standard 1) */
+  effort?: number
   /** Ab diesem Rang im Bereich spielbar (Standard E). Bei Kombis zählt der niedrigere Rang der beiden Basis-Bereiche. */
   minTier?: 'E' | 'D' | 'C' | 'B' | 'A' | 'S'
   split: Split
@@ -33,6 +37,7 @@ export interface QuestDef {
 export const QUEST_REWARD: Record<number, { points: number; xp: number }> = {
   5: { points: 20, xp: 30 },
   10: { points: 45, xp: 70 },
+  15: { points: 70, xp: 110 },
   20: { points: 100, xp: 155 },
   30: { points: 165, xp: 255 },
   40: { points: 240, xp: 370 },
@@ -176,6 +181,17 @@ export const QUESTS: QuestDef[] = [
       ...rounds(2, [w('Katze-Kuh', 60), w('Bird Dog', 60), w('Open-Book links', 60), w('Open-Book rechts', 60),
         w('Thread the Needle', 60), w("Child's Pose / Brust", 60)]),
       cd('Box-Breathing / 4-7-8', 180)] },
+
+  // ---------------- Videotrainings (Yoga zählt bis zur Neuordnung der Bereiche zum Psycho-Bereich)
+  { id: 'vid_yoga_15', track: 'track_weightloss', duration: 15, video: 'zSqsVmMdODo', title: 'Yoga für den Einstieg: Ganzkörper',
+    description: 'Dehnung für den ganzen Körper. Video von Laufen und Dehnen.',
+    split: [15, 15, 70], weekly_category: 'mobility', intensity_tier: 'low', patterns: [], segments: [w('Videotraining', 900)] },
+  { id: 'vid_yoga_30_flow', track: 'track_weightloss', duration: 30, video: 'UAOVEEKYTEA', title: 'Sanfter Yoga-Flow',
+    description: 'Ruhiger Flow ohne Kniebeugen, 25 bis 30 Minuten. Video von FIT&BALANCED.',
+    split: [25, 15, 60], weekly_category: 'mobility', intensity_tier: 'low', patterns: [], segments: [w('Videotraining', 1800)] },
+  { id: 'vid_yoga_30_liegen', track: 'track_weightloss', duration: 30, video: 'yyglB8F7d1M', effort: 0.7, title: 'Yoga nur im Liegen',
+    description: 'Entspannung und Dehnung auf der Matte. Gut für müde Tage. Video von YOGABASICS.',
+    split: [10, 10, 80], weekly_category: 'mobility', intensity_tier: 'low', patterns: [], segments: [w('Videotraining', 1800)] },
 
   // ---------------- combo_str_end
   { id: 'cse_05', track: 'combo_str_end', duration: 5, title: 'Hybrid-EMOM',

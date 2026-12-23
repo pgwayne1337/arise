@@ -6,6 +6,7 @@ import { useAuth } from '../lib/auth'
 import { todayLocal } from '../lib/date'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
+import { youtubeId } from '../lib/youtube'
 import { supabase } from '../lib/supabase'
 import type { Order, OrderStatus, Profile, ShopItem } from '../lib/types'
 import { PokedexAdmin } from './PokedexAdmin'
@@ -294,7 +295,7 @@ function PlayerAdmin({ player, onSaved }: { player: Profile; onSaved: (p: Profil
 
 function AdhocQuest({ player }: { player: Profile }) {
   const { profile } = useAuth()
-  const [f, setF] = useState({ title: '', description: '', duration: '20', points: '80', xp: '120', s: '34', e: '33', w: '33' })
+  const [f, setF] = useState({ title: '', description: '', duration: '20', points: '80', xp: '120', s: '34', e: '33', w: '33', video: '' })
   const [msg, setMsg] = useState('')
   const [error, setError] = useState('')
   const set = (k: keyof typeof f) => (ev: { target: { value: string } }) => setF({ ...f, [k]: ev.target.value })
@@ -305,6 +306,8 @@ function AdhocQuest({ player }: { player: Profile }) {
     const split = { track_strength: Number(f.s), track_endurance: Number(f.e), track_weightloss: Number(f.w) }
     if (split.track_strength + split.track_endurance + split.track_weightloss !== 100) return setError('Die Aufteilung muss zusammen 100 % ergeben.')
     const minutes = Number(f.duration)
+    const video = f.video.trim() ? youtubeId(f.video) : null
+    if (f.video.trim() && !video) return setError('Das ist kein gültiger YouTube-Link.')
     const { error } = await supabase.from('quests').insert({
       id: `custom_${Date.now()}`,
       title: f.title,
@@ -315,11 +318,12 @@ function AdhocQuest({ player }: { player: Profile }) {
       total_xp: Number(f.xp),
       base_points: Number(f.points),
       is_custom: true,
+      video_id: video,
       assigned_to: player.id,
     })
     if (error) return setError(errorMessage(error))
     setMsg(`„${f.title}“ ist jetzt bei ${player.display_name} auf dem Startbildschirm.`)
-    setF({ ...f, title: '', description: '' })
+    setF({ ...f, title: '', description: '', video: '' })
   }
 
   if (!profile) return null
@@ -327,6 +331,7 @@ function AdhocQuest({ player }: { player: Profile }) {
     <form onSubmit={send}>
       <Field label="Titel"><input className={inputClass} value={f.title} onChange={set('title')} required /></Field>
       <Field label="Beschreibung / Übungen"><textarea className={inputClass} rows={3} value={f.description} onChange={set('description')} /></Field>
+      <Field label="YouTube-Link (optional, macht daraus ein Videotraining)"><input className={inputClass} inputMode="url" value={f.video} onChange={set('video')} /></Field>
       <div className="grid grid-cols-3 gap-2">
         <Field label="Minuten"><input className={inputClass} inputMode="numeric" value={f.duration} onChange={set('duration')} /></Field>
         <Field label="Punkte"><input className={inputClass} inputMode="numeric" value={f.points} onChange={set('points')} /></Field>

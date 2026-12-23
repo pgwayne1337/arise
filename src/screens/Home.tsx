@@ -231,7 +231,7 @@ export function QuestRow({ quest, locked = false }: { quest: Quest; locked?: boo
         {sp && <PokeImg sp={sp} size={48} thumb />}
         <div className="flex-1 min-w-0">
           <p className="font-semibold">{quest.title}</p>
-          <p className="text-xs text-muted">{quest.est_duration_min} Min. · {quest.total_xp} XP</p>
+          <p className="text-xs text-muted">{quest.video_id && <span className="font-bold text-primary">Video · </span>}{quest.est_duration_min} Min. · {quest.total_xp} XP</p>
           {locked && <p className="text-xs mt-0.5 font-semibold">Ab {theme.tierNames[quest.min_tier_code]}</p>}
           {sp && (
             <p className="text-xs mt-0.5 flex items-center gap-1.5 flex-wrap">

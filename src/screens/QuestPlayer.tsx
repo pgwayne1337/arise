@@ -10,6 +10,7 @@ import { useAuth } from '../lib/auth'
 import { isQuestUnlocked } from '../lib/selectors'
 import { useCry, useSpeciesCry } from '../lib/sound'
 import { supabase } from '../lib/supabase'
+import { youtubeEmbedUrl, youtubeUrl } from '../lib/youtube'
 import type { Exercise, Quest, Segment } from '../lib/types'
 import { usePokemon } from '../pokemon/PokemonProvider'
 import { PokeImg, TypeBadges } from '../pokemon/ui'
@@ -120,7 +121,7 @@ export function QuestPlayer() {
     startedAt.current = Date.now()
     navigator.wakeLock?.request('screen').then((l) => (wakeLock.current = l)).catch(() => {})
     goTo(0)
-    run(0)
+    if (!quest?.video_id) run(0) // Videotraining: kein Timer, das Video gibt den Takt vor
     // Ruf des kämpfenden Pokémon, sonst der des Bereichs
     if (fighterSp?.cry_url || fighterSp?.cry_legacy_url) speciesCry(fighterSp)
     else cry(fightTrack)
@@ -175,7 +176,7 @@ export function QuestPlayer() {
         <button onClick={() => nav(-1)} className="text-muted mb-3 py-2 pr-4">← Zurück</button>
         <h1 className="font-display text-2xl font-black">{quest.title}</h1>
         <p className="text-muted mt-1">{quest.description}</p>
-        <p className="mt-3 text-sm">{quest.est_duration_min} Min. · +{quest.base_points} {t('currency_short')} · {quest.total_xp} XP</p>
+        <p className="mt-3 text-sm">{quest.video_id && <span className="font-bold text-primary">Videotraining · </span>}{quest.est_duration_min} Min. · +{quest.base_points} {t('currency_short')} · {quest.total_xp} XP</p>
         <div className="flex flex-wrap gap-2 mt-2">
           {Object.entries(quest.track_xp_splits_json).filter(([, v]) => v > 0).map(([k, v]) => (
             <span key={k} className="text-xs px-2 py-1 rounded-full bg-line">{trackName(k)} {v} %</span>
@@ -204,19 +205,25 @@ export function QuestPlayer() {
             <span>Es kämpft <b>{fighterSp.name_de}</b> (Lv. {fighter.level}/{fighter.max_level}) und bekommt die XP.</span>
           </p>
         )}
-        <Card className="mt-4 max-h-[45vh] overflow-y-auto">
-          {segments.map((s, i) => (
-            <div key={i} className="flex justify-between py-1 text-sm border-b border-line last:border-0">
-              {guideFor(s).length > 0 ? (
-                <button className="text-left underline decoration-dotted" onClick={() => setGuide(guideFor(s))}>{s.label}</button>
-              ) : (
-                <span className={s.kind === 'rest' ? 'text-muted' : ''}>{s.label}</span>
-              )}
-              <span className="tabular text-muted">{formatDuration(s.seconds)}</span>
-            </div>
-          ))}
-        </Card>
-        <p className="text-xs text-muted mt-2">Unterstrichene Übungen antippen für die Anleitung.</p>
+        {quest.video_id ? (
+          <Card className="mt-4"><p className="text-sm">Das ganze Training läuft im Video. Du machst mit und bestätigst am Ende. Du brauchst Internet.</p></Card>
+        ) : (
+          <>
+            <Card className="mt-4 max-h-[45vh] overflow-y-auto">
+              {segments.map((s, i) => (
+                <div key={i} className="flex justify-between py-1 text-sm border-b border-line last:border-0">
+                  {guideFor(s).length > 0 ? (
+                    <button className="text-left underline decoration-dotted" onClick={() => setGuide(guideFor(s))}>{s.label}</button>
+                  ) : (
+                    <span className={s.kind === 'rest' ? 'text-muted' : ''}>{s.label}</span>
+                  )}
+                  <span className="tabular text-muted">{formatDuration(s.seconds)}</span>
+                </div>
+              ))}
+            </Card>
+            <p className="text-xs text-muted mt-2">Unterstrichene Übungen antippen für die Anleitung.</p>
+          </>
+        )}
         {isQuestUnlocked(quest, game.tracks, game.progress)
           ? <Button className="w-full mt-4 py-4 text-lg" onClick={start}>{t('quest_start')}</Button>
           : <Card className="mt-4 text-center"><p className="font-semibold">Spielbar ab {theme.tierNames[quest.min_tier_code]}</p></Card>}
@@ -237,11 +244,13 @@ export function QuestPlayer() {
     <div className="min-h-screen flex flex-col px-4 pt-safe pb-safe max-w-lg mx-auto">
       <div className="flex justify-between items-center">
         <button onClick={() => (done ? nav('/') : setConfirmExit(true))} className="text-muted py-2 pr-4">✕ Beenden</button>
-        <span className="text-sm text-muted tabular">{formatDuration(elapsed)} / {formatDuration(totalSec)}</span>
+        {!quest.video_id && <span className="text-sm text-muted tabular">{formatDuration(elapsed)} / {formatDuration(totalSec)}</span>}
       </div>
-      <div className="h-1.5 bg-line rounded-full mt-1 overflow-hidden">
-        <div className="h-full bg-primary transition-all" style={{ width: `${(elapsed / totalSec) * 100}%` }} />
-      </div>
+      {!quest.video_id && (
+        <div className="h-1.5 bg-line rounded-full mt-1 overflow-hidden">
+          <div className="h-full bg-primary transition-all" style={{ width: `${(elapsed / totalSec) * 100}%` }} />
+        </div>
+      )}
 
       {done ? (
         <div className="flex-1 flex flex-col items-center justify-center text-center">
@@ -249,6 +258,19 @@ export function QuestPlayer() {
           <p className="text-muted mt-2">abgeschlossen</p>
           <Button className="mt-6 px-8 py-4 text-lg" onClick={finish} disabled={Boolean(reward)}>Belohnung abholen</Button>
           <ErrorText>{error}</ErrorText>
+        </div>
+      ) : quest.video_id ? (
+        <div className="flex-1 flex flex-col">
+          <h1 className="font-display text-2xl font-black mt-3">{quest.title}</h1>
+          <div className="-mx-4 mt-3 bg-black aspect-video">
+            <iframe className="w-full h-full" src={youtubeEmbedUrl(quest.video_id)} title={quest.title} allowFullScreen
+              allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" />
+          </div>
+          <Card className="mt-4">
+            <p className="text-sm">Mach in deinem Tempo mit. Pausieren ist jederzeit erlaubt. Was wehtut, lässt du aus.</p>
+            <a href={youtubeUrl(quest.video_id)} target="_blank" rel="noreferrer" className="inline-block text-primary font-semibold mt-2 text-sm">Video startet nicht? In YouTube öffnen</a>
+          </Card>
+          <Button className="w-full mt-4 py-4 text-lg" onClick={() => goTo(segments.length)}>Video geschafft</Button>
         </div>
       ) : (
         seg && (

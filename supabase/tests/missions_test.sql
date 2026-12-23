@@ -118,3 +118,12 @@ do $$ begin
   assert jsonb_array_length(my_missions()) = 0, 'aufgegeben';
 end $$;
 reset role;
+-- Videotraining
+do $$ begin
+  assert (select count(*) from quests where video_id is not null) >= 3, 'Videotrainings vorhanden';
+  begin
+    update quests set video_id = 'kaputt' where id = 'vid_yoga_15';
+    assert false, 'ungültige Video-ID muss scheitern';
+  exception when check_violation then null;
+  end;
+end $$;

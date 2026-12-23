@@ -30,6 +30,8 @@ export interface Quest {
   bonus_multiplier: number
   recommended_track_ids: string[]
   is_custom: boolean
+  /** YouTube-ID: Videotraining ohne Abschnitts-Timer */
+  video_id: string | null
   assigned_to: string | null
   active: boolean
   /** Ab diesem Rang spielbar */

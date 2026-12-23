@@ -9,8 +9,6 @@ import type { Quest } from '../lib/types'
 import { useTheme } from '../theme/ThemeProvider'
 import { QuestRow } from './Home'
 
-const DURATIONS = [5, 10, 20, 30, 40]
-
 function Chip({ active, onClick, children }: { active: boolean; onClick: () => void; children: string }) {
   return (
     <button onClick={onClick} className={`px-3 py-1.5 rounded-full text-sm whitespace-nowrap border ${active ? 'bg-primary text-on-primary border-primary' : 'border-line text-fg'}`}>
@@ -26,6 +24,7 @@ export function Quests() {
   const [quests, setQuests] = useState<Quest[]>([])
   const [filter, setFilter] = useState<string>(profile?.primary_track_id ? 'focus' : 'all')
   const [view, setView] = useState<'quests' | 'missions'>('quests')
+  const [onlyVideo, setOnlyVideo] = useState(false)
   const [duration, setDuration] = useState<number | null>(null)
 
   useEffect(() => {
@@ -35,7 +34,8 @@ export function Quests() {
   const unlocked = tracks.filter((tr) => isTrackUnlocked(tr, progress))
   const trackId = filter === 'focus' ? profile?.primary_track_id : filter === 'all' ? null : filter
   const track = tracks.find((tr) => tr.id === trackId)
-  const list = quests.filter((q) => (!track || questMatchesTrack(q, track)) && (!duration || q.est_duration_min === duration))
+  const list = quests.filter((q) => (!track || questMatchesTrack(q, track)) && (!onlyVideo || q.video_id) && (!duration || q.est_duration_min === duration))
+  const durations = [...new Set(quests.map((q) => q.est_duration_min))].sort((a, b) => a - b)
   const open = list.filter((q) => isQuestUnlocked(q, tracks, progress))
   const locked = list.filter((q) => !isQuestUnlocked(q, tracks, progress))
 
@@ -56,7 +56,8 @@ export function Quests() {
       </div>
       <div className="flex gap-2 overflow-x-auto pb-3 -mx-4 px-4">
         <Chip active={duration === null} onClick={() => setDuration(null)}>Jede Dauer</Chip>
-        {DURATIONS.map((d) => <Chip key={d} active={duration === d} onClick={() => setDuration(d)}>{`${d} Min.`}</Chip>)}
+        <Chip active={onlyVideo} onClick={() => setOnlyVideo(!onlyVideo)}>Nur Videos</Chip>
+        {durations.map((d) => <Chip key={d} active={duration === d} onClick={() => setDuration(d)}>{`${d} Min.`}</Chip>)}
       </div>
       {open.map((q) => <QuestRow key={q.id} quest={q} />)}
       {locked.length > 0 && (
