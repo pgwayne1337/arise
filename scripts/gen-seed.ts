@@ -118,8 +118,8 @@ for (const p of POKEMON) {
 out.push('do $$ begin if not exists (select 1 from shop_items) then')
 for (const s of SHOP) {
   const r = s as Record<string, unknown>
-  out.push(`  insert into shop_items (type, title, description, calories, prep_time_min, manual_price, system_key, sort_order)
-  values (${q(s.type)}, ${q(s.title)}, ${q(s.description)}, ${q(r.calories ?? null)}, ${q(r.prep ?? null)}, ${q(r.manual_price ?? null)}, ${q(r.system_key ?? null)}, ${s.sort});`)
+  out.push(`  insert into shop_items (type, title, description, calories, prep_time_min, ingredients, manual_price, system_key, sort_order)
+  values (${q(s.type)}, ${q(s.title)}, ${q(s.description)}, ${q(r.calories ?? null)}, ${q(r.prep ?? null)}, ${q(r.ingredients ?? null)}, ${q(r.manual_price ?? null)}, ${q(r.system_key ?? null)}, ${s.sort});`)
 }
 out.push('end if; end $$;')
 out.push('commit;', '')

@@ -380,6 +380,7 @@ export const SHOP = [
   { type: 'meal', title: 'Knusprige Tofu-Erdnuss-Bowl', description: 'Beispielgericht, im Admin anpassen.', calories: 720, prep: 25, sort: 11 },
   { type: 'meal', title: 'Cremiges Pilzrisotto', description: 'Beispielgericht, im Admin anpassen.', calories: 600, prep: 40, sort: 12 },
   { type: 'meal', title: 'Würzige Gemüse-Lasagne', description: 'Beispielgericht, im Admin anpassen.', calories: 800, prep: 60, sort: 13 },
+  { type: 'meal', title: 'Poke-Bowl mit Räuchertofu', description: 'Glasnudeln, Räuchertofu, Edamame, Kichererbsen, Avocado und knackiges Gemüse mit Erdnuss-Soja-Dressing. Ohne Öl.', calories: 730, prep: 20, ingredients: '50 g Glasnudeln (trocken), 50 g Räuchertofu, 40 g Edamame (ohne Schale), 40 g Kichererbsen (gegart), 1/2 Avocado, 1/3 Gurke, 1/2 Spitzpaprika, 1/2 Zwiebel, 1 großer EL Rotkohl, 1 EL Erdnussmus, 3 TL Sojasauce, kein Öl', sort: 14 },
   { type: 'reward', title: 'Rückenmassage (20 Min.)', description: 'Einlösbar nach Absprache.', manual_price: 300, sort: 20 },
 ] as const
 

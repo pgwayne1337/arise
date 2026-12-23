@@ -2305,17 +2305,19 @@ insert into pokemon_species (dex, slug, name_de, name_en, genus_de, flavor_de, t
 insert into pokemon_species (dex, slug, name_de, name_en, genus_de, flavor_de, type1, type2, generation, is_legendary, is_mythical, is_baby, capture_rate, bst, stats, height_dm, weight_hg, color, evolution_chain_id, evolves_from, evolves_into, stage, region_dex, starter_family, auto_rank, auto_tracks) values (898, 'calyrex', 'Coronospa', 'Calyrex', 'Königs-Pokémon', 'Ein warmherziges Pokémon, das über heilende und segnende Kräfte verfügt. In längst vergangenen Zeiten herrschte es über Galar.', 'psychic', 'grass', 8, true, false, false, 3, 500, '{"hp":100,"atk":80,"def":80,"spa":80,"spd":80,"spe":80}'::jsonb, 11, 77, 'green', 476, null, array[]::int[], 0, 'Kronen 210', false, 'S', array['track_strength','combo_str_end','combo_end_wt']::text[])
   on conflict (dex) do update set slug = excluded.slug, name_de = excluded.name_de, name_en = excluded.name_en, genus_de = excluded.genus_de, flavor_de = excluded.flavor_de, type1 = excluded.type1, type2 = excluded.type2, generation = excluded.generation, is_legendary = excluded.is_legendary, is_mythical = excluded.is_mythical, is_baby = excluded.is_baby, capture_rate = excluded.capture_rate, bst = excluded.bst, stats = excluded.stats, height_dm = excluded.height_dm, weight_hg = excluded.weight_hg, color = excluded.color, evolution_chain_id = excluded.evolution_chain_id, evolves_from = excluded.evolves_from, evolves_into = excluded.evolves_into, stage = excluded.stage, region_dex = excluded.region_dex, starter_family = excluded.starter_family, auto_rank = excluded.auto_rank, auto_tracks = excluded.auto_tracks, updated_at = now();
 do $$ begin if not exists (select 1 from shop_items) then
-  insert into shop_items (type, title, description, calories, prep_time_min, manual_price, system_key, sort_order)
-  values ('system_item', 'Schutz-Item (1 Tag Serien-Schutz)', 'Wird automatisch eingesetzt, wenn die Daily an einem Tag fehlt.', null, null, 150, 'streak_freeze', 1);
-  insert into shop_items (type, title, description, calories, prep_time_min, manual_price, system_key, sort_order)
-  values ('meal', 'Rotes Linsencurry mit Basmatireis', 'Beispielgericht, im Admin anpassen.', 650, 30, null, null, 10);
-  insert into shop_items (type, title, description, calories, prep_time_min, manual_price, system_key, sort_order)
-  values ('meal', 'Knusprige Tofu-Erdnuss-Bowl', 'Beispielgericht, im Admin anpassen.', 720, 25, null, null, 11);
-  insert into shop_items (type, title, description, calories, prep_time_min, manual_price, system_key, sort_order)
-  values ('meal', 'Cremiges Pilzrisotto', 'Beispielgericht, im Admin anpassen.', 600, 40, null, null, 12);
-  insert into shop_items (type, title, description, calories, prep_time_min, manual_price, system_key, sort_order)
-  values ('meal', 'Würzige Gemüse-Lasagne', 'Beispielgericht, im Admin anpassen.', 800, 60, null, null, 13);
-  insert into shop_items (type, title, description, calories, prep_time_min, manual_price, system_key, sort_order)
-  values ('reward', 'Rückenmassage (20 Min.)', 'Einlösbar nach Absprache.', null, null, 300, null, 20);
+  insert into shop_items (type, title, description, calories, prep_time_min, ingredients, manual_price, system_key, sort_order)
+  values ('system_item', 'Schutz-Item (1 Tag Serien-Schutz)', 'Wird automatisch eingesetzt, wenn die Daily an einem Tag fehlt.', null, null, null, 150, 'streak_freeze', 1);
+  insert into shop_items (type, title, description, calories, prep_time_min, ingredients, manual_price, system_key, sort_order)
+  values ('meal', 'Rotes Linsencurry mit Basmatireis', 'Beispielgericht, im Admin anpassen.', 650, 30, null, null, null, 10);
+  insert into shop_items (type, title, description, calories, prep_time_min, ingredients, manual_price, system_key, sort_order)
+  values ('meal', 'Knusprige Tofu-Erdnuss-Bowl', 'Beispielgericht, im Admin anpassen.', 720, 25, null, null, null, 11);
+  insert into shop_items (type, title, description, calories, prep_time_min, ingredients, manual_price, system_key, sort_order)
+  values ('meal', 'Cremiges Pilzrisotto', 'Beispielgericht, im Admin anpassen.', 600, 40, null, null, null, 12);
+  insert into shop_items (type, title, description, calories, prep_time_min, ingredients, manual_price, system_key, sort_order)
+  values ('meal', 'Würzige Gemüse-Lasagne', 'Beispielgericht, im Admin anpassen.', 800, 60, null, null, null, 13);
+  insert into shop_items (type, title, description, calories, prep_time_min, ingredients, manual_price, system_key, sort_order)
+  values ('meal', 'Poke-Bowl mit Räuchertofu', 'Glasnudeln, Räuchertofu, Edamame, Kichererbsen, Avocado und knackiges Gemüse mit Erdnuss-Soja-Dressing. Ohne Öl.', 730, 20, '50 g Glasnudeln (trocken), 50 g Räuchertofu, 40 g Edamame (ohne Schale), 40 g Kichererbsen (gegart), 1/2 Avocado, 1/3 Gurke, 1/2 Spitzpaprika, 1/2 Zwiebel, 1 großer EL Rotkohl, 1 EL Erdnussmus, 3 TL Sojasauce, kein Öl', null, null, 14);
+  insert into shop_items (type, title, description, calories, prep_time_min, ingredients, manual_price, system_key, sort_order)
+  values ('reward', 'Rückenmassage (20 Min.)', 'Einlösbar nach Absprache.', null, null, null, 300, null, 20);
 end if; end $$;
 commit;
