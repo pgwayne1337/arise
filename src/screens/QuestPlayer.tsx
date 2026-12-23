@@ -7,6 +7,7 @@ import { formatDuration } from '../lib/date'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
 import { useAuth } from '../lib/auth'
+import { isQuestUnlocked } from '../lib/selectors'
 import { useCry, useSpeciesCry } from '../lib/sound'
 import { supabase } from '../lib/supabase'
 import type { Exercise, Quest, Segment } from '../lib/types'
@@ -44,7 +45,7 @@ export function QuestPlayer() {
   const speciesCry = useSpeciesCry()
   const { profile } = useAuth()
   const poke = usePokemon()
-  const { t, trackName } = useTheme()
+  const { t, trackName, theme } = useTheme()
   const [quest, setQuest] = useState<Quest | null>(null)
   const [index, setIndex] = useState(-1) // -1 = Übersicht
   const [remaining, setRemaining] = useState(0)
@@ -216,7 +217,9 @@ export function QuestPlayer() {
           ))}
         </Card>
         <p className="text-xs text-muted mt-2">Unterstrichene Übungen antippen für die Anleitung.</p>
-        <Button className="w-full mt-4 py-4 text-lg" onClick={start}>{t('quest_start')}</Button>
+        {isQuestUnlocked(quest, game.tracks, game.progress)
+          ? <Button className="w-full mt-4 py-4 text-lg" onClick={start}>{t('quest_start')}</Button>
+          : <Card className="mt-4 text-center"><p className="font-semibold">Spielbar ab {theme.tierNames[quest.min_tier_code]}</p></Card>}
         {guide && <ExerciseGuide exercises={guide} onClose={() => setGuide(null)} />}
       </div>
     )

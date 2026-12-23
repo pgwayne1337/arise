@@ -1,6 +1,6 @@
 // Erzeugt supabase/seed.sql aus content/catalog.ts. Idempotent (upsert), überschreibt keine Shop-Änderungen.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { DAILIES, QUESTS, SHOP, TIERS, TRACKS, splitJson } from '../content/catalog.ts'
+import { DAILIES, QUESTS, QUEST_REWARD, SHOP, TIERS, TRACKS, splitJson } from '../content/catalog.ts'
 import { EXERCISES } from '../content/exercises.ts'
 
 interface Species { dex: number; [k: string]: unknown }
@@ -21,6 +21,7 @@ const errors: string[] = []
 for (const quest of QUESTS) {
   const total = quest.segments.reduce((s, x) => s + x.seconds, 0)
   if (total !== quest.duration * 60) errors.push(`${quest.id}: ${total}s statt ${quest.duration * 60}s`)
+  if (!QUEST_REWARD[quest.duration]) errors.push(`${quest.id}: keine Belohnung für ${quest.duration} Min.`)
   if (quest.split.reduce((a, b) => a + b, 0) !== 100) errors.push(`${quest.id}: Split ≠ 100`)
 }
 for (const d of DAILIES) if (d.split.reduce((a, b) => a + b, 0) !== 100) errors.push(`${d.id}: Split ≠ 100`)
@@ -68,17 +69,18 @@ for (const d of DAILIES) {
     target_value = excluded.target_value, track_xp_splits_json = excluded.track_xp_splits_json;`)
 }
 for (const ex of EXERCISES) {
-  out.push(`insert into exercises (id, name, steps, mistake, easier, image_urls) values (${q(ex.id)}, ${q(ex.name)}, ${q(ex.steps)}, ${q(ex.mistake)}, ${q(ex.easier ?? null)}, ${q(ex.images ?? [])})
-  on conflict (id) do update set name = excluded.name, steps = excluded.steps, mistake = excluded.mistake, easier = excluded.easier, image_urls = excluded.image_urls, updated_at = now();`)
+  out.push(`insert into exercises (id, name, steps, mistake, easier, image_urls, video_url) values (${q(ex.id)}, ${q(ex.name)}, ${q(ex.steps)}, ${q(ex.mistake)}, ${q(ex.easier ?? null)}, ${q(ex.images ?? [])}, ${q(ex.video ?? null)})
+  on conflict (id) do update set name = excluded.name, steps = excluded.steps, mistake = excluded.mistake, easier = excluded.easier, image_urls = excluded.image_urls,
+    video_url = coalesce(exercises.video_url, excluded.video_url), updated_at = now();`)
 }
 for (const x of questsWithExercises) {
   out.push(`insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
     weekly_category, intensity_tier, movement_patterns, recommended_track_ids)
-  values (${q(x.id)}, ${q(x.title)}, ${q(x.description)}, ${x.duration}, ${qj(x.segments)}, ${q(splitJson(x.split))}, ${x.xp}, ${x.points}, 'E',
+  values (${q(x.id)}, ${q(x.title)}, ${q(x.description)}, ${x.duration}, ${qj(x.segments)}, ${q(splitJson(x.split))}, ${QUEST_REWARD[x.duration].xp}, ${QUEST_REWARD[x.duration].points}, ${q(x.minTier ?? 'E')},
     ${q(x.weekly_category)}, ${q(x.intensity_tier)}, ${q(x.patterns)}, ${q([x.track])})
   on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
     segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
-    base_points = excluded.base_points, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
+    base_points = excluded.base_points, min_tier_code = excluded.min_tier_code, weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
     movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids;`)
 }
 // Pokémon-Stammdaten: nur Quellfelder aktualisieren, GM-Felder und Bilder bleiben unberührt

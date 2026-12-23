@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { useGame } from '../lib/game'
-import { isTrackUnlocked, questMatchesTrack } from '../lib/selectors'
+import { SectionTitle } from '../components/ui'
+import { isQuestUnlocked, isTrackUnlocked, questMatchesTrack } from '../lib/selectors'
 import { supabase } from '../lib/supabase'
 import type { Quest } from '../lib/types'
 import { useTheme } from '../theme/ThemeProvider'
@@ -33,6 +34,8 @@ export function Quests() {
   const trackId = filter === 'focus' ? profile?.primary_track_id : filter === 'all' ? null : filter
   const track = tracks.find((tr) => tr.id === trackId)
   const list = quests.filter((q) => (!track || questMatchesTrack(q, track)) && (!duration || q.est_duration_min === duration))
+  const open = list.filter((q) => isQuestUnlocked(q, tracks, progress))
+  const locked = list.filter((q) => !isQuestUnlocked(q, tracks, progress))
 
   return (
     <div>
@@ -48,7 +51,13 @@ export function Quests() {
         <Chip active={duration === null} onClick={() => setDuration(null)}>Jede Dauer</Chip>
         {DURATIONS.map((d) => <Chip key={d} active={duration === d} onClick={() => setDuration(d)}>{`${d} Min.`}</Chip>)}
       </div>
-      {list.map((q) => <QuestRow key={q.id} quest={q} />)}
+      {open.map((q) => <QuestRow key={q.id} quest={q} />)}
+      {locked.length > 0 && (
+        <>
+          <SectionTitle>Mit höherem Rang</SectionTitle>
+          {locked.map((q) => <QuestRow key={q.id} quest={q} locked />)}
+        </>
+      )}
       {list.length === 0 && <p className="text-muted">Keine passenden {t('quests')}.</p>}
     </div>
   )

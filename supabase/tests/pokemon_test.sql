@@ -16,12 +16,12 @@ begin
   assert (r -> 'catch' ->> 'dex')::int = v_dex, 'angezeigtes Pokémon gefangen';
   assert (r -> 'catch' ->> 'new')::boolean, 'neu im Pokédex';
   assert (r -> 'fighter' ->> 'dex')::int = 136, 'Flamara kämpft';
-  assert (r -> 'fighter' ->> 'xp')::int = 120, 'Kampf-Pokémon bekommt Quest-XP';
+  assert (r -> 'fighter' ->> 'xp')::int = 155, 'Kampf-Pokémon bekommt Quest-XP';
 
   -- Doppelter Fang -> Bonus-XP
   r := complete_quest('str_20', 1200);
   assert (r -> 'catch' ->> 'duplicate')::boolean, 'Duplikat erkannt';
-  assert (r ->> 'bonus_xp')::int = 24, '20 % Bonus-XP';
+  assert (r ->> 'bonus_xp')::int = 31, '20 % Bonus-XP';
   assert (select caught_count from user_pokemon where dex = v_dex) = 2, 'Fangzähler';
 
   -- Team: falsches Element abgelehnt
@@ -85,3 +85,21 @@ begin
   assert (select shiny_count from user_pokemon where dex = (r -> 'catch' ->> 'dex')::int) >= 1, 'Shiny gezählt';
 end $$;
 reset role;
+
+-- Kombi-Rang = niedrigerer Rang der Basis-Bereiche, Trainings werden damit freigeschaltet
+do $$
+declare
+  u uuid := '00000000-0000-0000-0000-000000000002';
+  v_q quests;
+begin
+  select * into v_q from quests where id = 'cse_10';
+  update player_track_progress set current_tier_code = 'C' where user_id = u and track_id = 'track_strength';
+  update player_track_progress set current_tier_code = 'E' where user_id = u and track_id = 'track_endurance';
+  assert _player_rank(u, 'track_strength') = 'C', 'Basis-Rang';
+  assert _player_rank(u, 'combo_str_end') = 'E', 'Kombi: niedrigerer Rang';
+  assert not _quest_unlocked(u, v_q), 'Kombi-Training ab D noch gesperrt';
+  update player_track_progress set current_tier_code = 'D' where user_id = u and track_id = 'track_endurance';
+  assert _player_rank(u, 'combo_str_end') = 'D', 'Kombi: Rang D';
+  assert _quest_unlocked(u, v_q), 'Kombi-Training ab D offen';
+  assert (select count(*) from quests q where q.recommended_track_ids[1] = 'track_strength' and q.min_tier_code = 'E') >= 5, 'fünf Kraft-Trainings zum Start';
+end $$;

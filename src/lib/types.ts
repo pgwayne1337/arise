@@ -32,6 +32,8 @@ export interface Quest {
   is_custom: boolean
   assigned_to: string | null
   active: boolean
+  /** Ab diesem Rang spielbar */
+  min_tier_code: Exclude<TierCode, ''>
   weekly_category: string | null
   intensity_tier: string | null
 }

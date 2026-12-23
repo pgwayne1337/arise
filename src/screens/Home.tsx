@@ -8,7 +8,7 @@ import { WEEKDAYS, addDays, mondayOf, todayLocal } from '../lib/date'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
 import { useCry, useSpeciesCry } from '../lib/sound'
-import { questMatchesTrack, trackLevel } from '../lib/selectors'
+import { isQuestUnlocked, questMatchesTrack, trackLevel } from '../lib/selectors'
 import { supabase } from '../lib/supabase'
 import type { Quest } from '../lib/types'
 import { usePokemon } from '../pokemon/PokemonProvider'
@@ -43,7 +43,7 @@ export function Home() {
   const monday = mondayOf(today)
   const yesterday = game.week.find((d) => d.date === addDays(today, -1))
   const adhoc = quests.filter((q) => q.is_custom)
-  const suggestions = quests.filter((q) => !q.is_custom && questMatchesTrack(q, mainTrack)).slice(0, 3)
+  const suggestions = quests.filter((q) => !q.is_custom && questMatchesTrack(q, mainTrack) && isQuestUnlocked(q, game.tracks, game.progress)).slice(0, 3)
 
   async function doDaily(id: string) {
     setBusy(true)
@@ -208,12 +208,12 @@ export function Home() {
   )
 }
 
-export function QuestRow({ quest }: { quest: Quest }) {
-  const { trackColor } = useTheme()
+export function QuestRow({ quest, locked = false }: { quest: Quest; locked?: boolean }) {
+  const { trackColor, theme } = useTheme()
   const { encounters, species, mine, team } = usePokemon()
   const { profile } = useAuth()
   const mainTrack = Object.entries(quest.track_xp_splits_json ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0]
-  const enc = encounters[quest.id]
+  const enc = locked ? undefined : encounters[quest.id]
   const sp = enc ? species[enc.dex] : undefined
   const owned = sp ? mine[sp.dex] : undefined
   // Angreifer: Team-Slot des Quest-Bereichs, sonst Main
@@ -221,12 +221,13 @@ export function QuestRow({ quest }: { quest: Quest }) {
   const fsp = fighterDex ? species[fighterDex] : undefined
   return (
     <Link to={`/quest/${quest.id}`}>
-      <Card className="mb-2 flex items-center gap-3">
+      <Card className={`mb-2 flex items-center gap-3 ${locked ? 'text-muted' : ''}`}>
         <div className="w-1.5 self-stretch rounded-full" style={{ background: mainTrack ? trackColor(quest.recommended_track_ids?.[0] ?? mainTrack) : undefined }} />
         {sp && <PokeImg sp={sp} size={48} thumb />}
         <div className="flex-1 min-w-0">
           <p className="font-semibold">{quest.title}</p>
           <p className="text-xs text-muted">{quest.est_duration_min} Min. · {quest.total_xp} XP</p>
+          {locked && <p className="text-xs mt-0.5 font-semibold">Ab {theme.tierNames[quest.min_tier_code]}</p>}
           {sp && (
             <p className="text-xs mt-0.5 flex items-center gap-1.5 flex-wrap">
               {fsp && <span className="text-muted">{fsp.name_de} gegen</span>}

@@ -21,8 +21,16 @@ begin
   assert (r ->> 'points')::int = 25, 'Daily = 25 Punkte';
 
   r := complete_quest('str_20', 1200);
-  assert (r ->> 'points')::int = 75, 'Quest-Punkte ohne Bonus';
-  assert (r -> 'xp' ->> 'track_strength')::int = 84, 'XP-Split Kraft';
+  assert (r ->> 'points')::int = 100, 'Quest-Punkte ohne Bonus';
+  assert (r -> 'xp' ->> 'track_strength')::int = 109, 'XP-Split Kraft';
+
+  -- Mindestrang: D-Training ohne Rang D gesperrt und ohne Begegnung
+  begin
+    perform complete_quest('str_30', 1800);
+    assert false, 'D-Training darf ohne Rang D nicht gehen';
+  exception when raise_exception then null;
+  end;
+  assert not today_encounters() ? 'str_30', 'keine Begegnung für gesperrtes Training';
 
   -- Rang E sofort machbar
   r := pass_gate('track_strength');
@@ -33,14 +41,14 @@ begin
   exception when raise_exception then null;
   end;
 
-  -- Kontostand: 25 + 75 + 250 = 350
-  assert (select balance from points_balance where user_id = auth.uid()) = 350, 'Kontostand 350';
+  -- Kontostand: 25 + 100 + 250 = 375
+  assert (select balance from points_balance where user_id = auth.uid()) = 375, 'Kontostand 375';
 
   -- Freeze kaufen (150) und Gericht bestellen (175)
   perform place_order((select id from shop_items where system_key = 'streak_freeze'));
   assert (select quantity from inventory where item_key = 'streak_freeze') = 1, 'Freeze im Inventar';
   v_order := place_order((select id from shop_items where title like 'Rotes%'));
-  assert (select balance from points_balance where user_id = auth.uid()) = 25, 'Kontostand nach Käufen';
+  assert (select balance from points_balance where user_id = auth.uid()) = 50, 'Kontostand nach Käufen';
   begin
     perform place_order((select id from shop_items where title like 'Würzige%'));
     assert false, 'Kauf ohne Punkte darf nicht gehen';
@@ -49,7 +57,7 @@ begin
 
   -- Spielerin storniert selbst -> Erstattung
   perform set_order_status(v_order, 'cancelled');
-  assert (select balance from points_balance where user_id = auth.uid()) = 200, 'Erstattung nach Storno';
+  assert (select balance from points_balance where user_id = auth.uid()) = 225, 'Erstattung nach Storno';
 end $$;
 
 -- Zeitsprung: alle Tage 3 Tage zurück. Tag 1 = Freeze, Tag 2 = verpasst, Tag 3 = verpasst
