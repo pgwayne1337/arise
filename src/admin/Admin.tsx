@@ -261,7 +261,7 @@ function PlayerAdmin({ player, onSaved }: { player: Profile; onSaved: (p: Profil
             <select className={inputClass} value={f.sex} onChange={set('sex')}><option value="female">weiblich</option><option value="male">männlich</option></select>
           </Field>
         </div>
-        <p className="text-xs text-muted mb-3">Das Kalorienziel ist die Grenze für Aufträge wie „3 Tage in Folge unter X kcal“. Es muss über 1.200 kcal liegen. Tage mit weniger als 1.200 kcal zählen dort nicht.</p>
+        <p className="text-xs text-muted mb-3">Das Kalorienziel ist die Grenze für Aufträge wie „3 Tage in Folge unter X kcal“. Es muss über 1.200 kcal liegen. Ein Tag zählt, sobald er im Tagebuch als vollständig bestätigt ist.</p>
         <Button type="submit" className="w-full">Speichern</Button>
       </form>
 

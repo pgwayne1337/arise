@@ -30,25 +30,47 @@ begin
     assert false, 'unfertig keine Belohnung';
   exception when raise_exception then null;
   end;
-  -- heute eingetragen: zählt erst morgen
-  insert into calorie_logs (user_id, date, label, kcal) values (auth.uid(), local_today(), 'x', 1500);
-  assert (my_missions() -> 0 ->> 'progress')::int = 0, 'heutiger Tag zählt noch nicht';
+  -- ohne Eintrag keine Bestätigung, ohne Bestätigung kein Fortschritt
+  begin
+    perform confirm_calorie_day(local_today(), true);
+    assert false, 'ohne Eintrag nicht bestätigbar';
+  exception when raise_exception then null;
+  end;
+  insert into calorie_logs (user_id, date, label, kcal) values (auth.uid(), local_today(), 'x', 900);
+  assert (my_missions() -> 0 ->> 'progress')::int = 0, 'unbestätigter Tag zählt nicht';
+  perform confirm_calorie_day(local_today(), true);
+  assert (my_missions() -> 0 ->> 'progress')::int = 1, 'bestätigter Tag zählt sofort, ohne Untergrenze';
+  perform confirm_calorie_day(local_today(), false);
+  assert (my_missions() -> 0 ->> 'progress')::int = 0, 'wieder geöffnet';
+  begin
+    perform confirm_calorie_day(local_today() - 3, true);
+    assert false, 'höchstens 2 Tage nachträglich';
+  exception when raise_exception then null;
+  end;
+  begin
+    insert into calorie_days (user_id, date) values (auth.uid(), local_today() - 9);
+    assert false, 'direktes Bestätigen verboten';
+  exception when insufficient_privilege then null;
+  end;
 end $$;
 reset role;
 
--- Zeitsprung: angenommen vor 5 Tagen. Tage -5..-1: 1500, 800 (zu wenig), 1500, 700+800, 1600
-update player_missions set start_date = start_date - 5, end_date = end_date - 5 where category = 'kcal';
+-- Angenommen vor 4 Tagen, Zeitraum gestern zu Ende: bleibt zum Nachtragen offen
+update player_missions set start_date = local_today() - 4, end_date = local_today() - 1 where category = 'kcal';
 insert into calorie_logs (user_id, date, label, kcal)
-select '00000000-0000-0000-0000-000000000002', local_today() - d, 'x', k
-from (values (5, 1500), (4, 800), (3, 1500), (2, 700), (2, 800)) as v(d, k);
+select '00000000-0000-0000-0000-000000000002', local_today() - d, 'x', k from (values (4, 1500), (3, 1500), (2, 700), (2, 800), (1, 1601)) as v(d, k);
+insert into calorie_days (user_id, date) values ('00000000-0000-0000-0000-000000000002', local_today() - 4);
 set role authenticated;
 do $$
+declare a jsonb;
 begin
-  assert (my_missions() -> 0 ->> 'progress')::int = 2, 'Serie bricht bei 800 kcal ab, zwei Einträge pro Tag werden addiert';
-  insert into calorie_logs (user_id, date, label, kcal) values (auth.uid(), local_today() - 1, 'x', 1601);
-  assert (my_missions() -> 0 ->> 'progress')::int = 2, 'Tag über dem Ziel zählt nicht';
-  update calorie_logs set kcal = 1600 where date = local_today() - 1;
+  perform confirm_calorie_day(local_today() - 2, true);
+  perform confirm_calorie_day(local_today() - 1, true);
+  assert (my_missions() -> 0 ->> 'progress')::int = 1, 'Lücke an Tag -3 bricht die Serie, Tag über dem Ziel zählt nicht';
 end $$;
+reset role;
+insert into calorie_days (user_id, date) values ('00000000-0000-0000-0000-000000000002', local_today() - 3);
+set role authenticated;
 do $$
 declare a jsonb := my_missions(); r jsonb; b int := (select balance from points_balance where user_id = auth.uid());
 begin
@@ -63,6 +85,11 @@ begin
     assert false, 'nicht doppelt abholen';
   exception when raise_exception then null;
   end;
+  -- Heute abgeholt und heute schon bestätigt: neuer Auftrag startet morgen, wenn der alte heute noch lief
+  perform confirm_calorie_day(local_today(), true);
+  perform accept_mission('kcal_streak_5');
+  assert (my_missions() -> 0 ->> 'progress')::int = 1, 'alter Auftrag endete gestern, heute zählt neu';
+  perform abandon_mission((my_missions() -> 0 ->> 'id')::uuid);
   -- Trainings zählen ab Annahme
   perform complete_quest('str_05', 300);
   assert (my_missions() -> 0 ->> 'progress')::int = 1, 'Training zählt';
@@ -72,6 +99,13 @@ begin
     assert false, 'direktes Eintragen verboten';
   exception when insufficient_privilege then null;
   end;
+end $$;
+reset role;
+update player_missions set end_date = local_today() where state = 'done';
+set role authenticated;
+do $$ begin
+  perform accept_mission('kcal_streak_5');
+  assert (my_missions() -> 0 ->> 'progress')::int = 0, 'heutiger Tag zählt nicht doppelt';
 end $$;
 reset role;
 -- Ablauf ohne Erfolg

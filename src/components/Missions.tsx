@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { errorMessage } from '../lib/errors'
 import { useGame } from '../lib/game'
@@ -63,7 +64,7 @@ export function Missions({ showOffers = false }: { showOffers?: boolean }) {
 
   const byId = Object.fromEntries(missions.map((m) => [m.id, m]))
   const running = active.filter((a) => byId[a.mission_id])
-  const minKcal = config?.kcal_day_min ?? 1200
+  const minKcal = config?.kcal_target_min ?? 1200
   const target = profile?.daily_kcal_target ?? null
   if (!ready || (!showOffers && running.length === 0 && !reward)) return null
 
@@ -78,8 +79,7 @@ export function Missions({ showOffers = false }: { showOffers?: boolean }) {
               <div className="min-w-0">
                 <p className="font-semibold">{titleOf(m, a.kcal_limit)}</p>
                 <p className="text-xs text-muted mt-0.5">
-                  {a.done ? 'Geschafft' : a.days_left === 0 ? 'Zeitraum vorbei' : a.days_left === 1 ? 'Letzter Tag' : `Noch ${a.days_left} Tage`}
-                  {a.kcal_limit != null && ` · Tage unter ${minKcal} kcal zählen nicht`}
+                  {a.done ? 'Geschafft' : a.days_left === 0 ? 'Zeitraum vorbei, Nachtragen noch möglich' : a.days_left === 1 ? 'Letzter Tag' : `Noch ${a.days_left} Tage`}
                 </p>
               </div>
               <span className="font-display font-bold text-primary tabular">+{m.base_points}</span>
@@ -89,7 +89,7 @@ export function Missions({ showOffers = false }: { showOffers?: boolean }) {
               <p className="text-xs text-muted tabular">{a.progress} von {m.target} {UNIT[m.kind]}</p>
               {!a.done && <button className="text-xs text-muted underline" onClick={() => setAbandon(a)}>Aufgeben</button>}
             </div>
-            {m.category === 'kcal' && !a.done && <p className="text-xs text-muted mt-1">Ein Tag zählt, sobald er vorbei ist.</p>}
+            {m.category === 'kcal' && !a.done && <p className="text-xs text-muted mt-1">Ein Tag zählt, wenn du ihn im Tab <Link to="/body" className="underline">{t('tab_body')}</Link> als vollständig bestätigst. Das geht bis zu 2 Tage nachträglich.</p>}
             {a.done && <Button className="w-full mt-2" disabled={busy} onClick={() => claim(a)}>Belohnung abholen</Button>}
           </Card>
         )

@@ -9,11 +9,16 @@ import { supabase } from '../lib/supabase'
 import type { CalorieFavorite, CalorieLog, HealthMetric } from '../lib/types'
 import { useTheme } from '../theme/ThemeProvider'
 
+const DAYS = ['Heute', 'Gestern', 'Vorgestern']
+
 export function Body() {
   const { profile } = useAuth()
-  const { config } = useGame()
+  const { config, refresh } = useGame()
   const { t } = useTheme()
   const today = todayLocal()
+  const [offset, setOffset] = useState(0) // 0 = heute, 1 = gestern, 2 = vorgestern
+  const day = addDays(today, -offset)
+  const [confirmed, setConfirmed] = useState<string[]>([])
   const [logs, setLogs] = useState<CalorieLog[]>([])
   const [favs, setFavs] = useState<CalorieFavorite[]>([])
   const [metrics, setMetrics] = useState<HealthMetric[]>([])
@@ -25,15 +30,17 @@ export function Body() {
 
   const load = useCallback(async () => {
     if (!profile) return
-    const [l, f, m] = await Promise.all([
-      supabase.from('calorie_logs').select('*').eq('user_id', profile.id).eq('date', today).order('created_at'),
+    const [l, f, m, c] = await Promise.all([
+      supabase.from('calorie_logs').select('*').eq('user_id', profile.id).eq('date', day).order('created_at'),
       supabase.from('calorie_favorites').select('*').eq('user_id', profile.id).order('label'),
       supabase.from('health_metrics').select('*').eq('user_id', profile.id).gte('date', addDays(today, -30)).order('date', { ascending: false }),
+      supabase.from('calorie_days').select('date').eq('user_id', profile.id).gte('date', addDays(today, -2)),
     ])
     setLogs((l.data ?? []) as CalorieLog[])
     setFavs((f.data ?? []) as CalorieFavorite[])
     setMetrics((m.data ?? []) as HealthMetric[])
-  }, [profile, today])
+    setConfirmed(((c.data ?? []) as { date: string }[]).map((r) => r.date))
+  }, [profile, today, day])
 
   useEffect(() => void load(), [load])
 
@@ -42,7 +49,7 @@ export function Body() {
     if (!profile || !label || !kcal) return
     setError('')
     const value = Math.round(Number(kcal))
-    const { error } = await supabase.from('calorie_logs').insert({ user_id: profile.id, date: today, label, kcal: value, source: 'manual' })
+    const { error } = await supabase.from('calorie_logs').insert({ user_id: profile.id, date: day, label, kcal: value, source: 'manual' })
     if (error) return setError(errorMessage(error))
     if (saveFav && !favs.some((f) => f.label === label)) await supabase.from('calorie_favorites').insert({ user_id: profile.id, label, kcal: value })
     setLabel('')
@@ -53,13 +60,21 @@ export function Body() {
 
   async function addFav(f: CalorieFavorite) {
     if (!profile) return
-    await supabase.from('calorie_logs').insert({ user_id: profile.id, date: today, label: f.label, kcal: f.kcal, source: 'favorite' })
+    await supabase.from('calorie_logs').insert({ user_id: profile.id, date: day, label: f.label, kcal: f.kcal, source: 'favorite' })
     void load()
   }
 
   async function removeLog(id: string) {
     await supabase.from('calorie_logs').delete().eq('id', id)
     void load()
+  }
+
+  async function confirmDay(value: boolean) {
+    setError('')
+    const { error } = await supabase.rpc('confirm_calorie_day', { p_date: day, p_confirmed: value })
+    if (error) return setError(errorMessage(error))
+    await load()
+    void refresh() // Fortschritt der Aufträge
   }
 
   async function saveWeight(e: FormEvent) {
@@ -74,6 +89,7 @@ export function Body() {
     void load()
   }
 
+  const isConfirmed = confirmed.includes(day)
   const eaten = logs.reduce((s, l) => s + l.kcal, 0)
   const weightEntries = metrics.filter((m) => m.weight_kg != null).map((m) => ({ date: m.date, weight_kg: Number(m.weight_kg) }))
   const avg = sevenDayAverage(weightEntries, today)
@@ -93,10 +109,19 @@ export function Body() {
     <div>
       <h1 className="font-display text-2xl font-black mb-3">{t('tab_body')}</h1>
 
+      <div className="flex gap-2 mb-3">
+        {DAYS.map((label, i) => (
+          <button key={label} onClick={() => { setOffset(i); setError('') }}
+            className={`flex-1 px-2 py-1.5 rounded-full text-sm border ${offset === i ? 'bg-primary text-on-primary border-primary' : 'border-line bg-surface'}`}>
+            {label}{confirmed.includes(addDays(today, -i)) ? ' ✓' : ''}
+          </button>
+        ))}
+      </div>
+
       <Card>
         <div className="flex justify-between items-end">
           <div>
-            <p className="text-xs text-muted">Heute gegessen</p>
+            <p className="text-xs text-muted">{DAYS[offset]} gegessen</p>
             <p className="font-display text-3xl font-black tabular">{eaten} kcal</p>
           </div>
           {target && <p className="text-sm text-muted tabular">Ziel {target} kcal</p>}
@@ -105,32 +130,48 @@ export function Body() {
         {restingBurn && <p className="text-xs text-muted mt-2">Grundumsatz inkl. Alltag ca. {restingBurn} kcal (Schritte und Training kommen mit der Uhr-Anbindung dazu).</p>}
       </Card>
 
-      <SectionTitle>Eintragen</SectionTitle>
-      <form onSubmit={addLog} className="flex gap-2">
-        <input className={inputClass} placeholder="Was?" value={label} onChange={(e) => setLabel(e.target.value)} />
-        <input className={`${inputClass} w-24`} placeholder="kcal" inputMode="numeric" value={kcal} onChange={(e) => setKcal(e.target.value.replace(/\D/g, ''))} />
-        <Button type="submit">+</Button>
-      </form>
-      <label className="flex items-center gap-2 text-sm text-muted mt-2">
-        <input type="checkbox" checked={saveFav} onChange={(e) => setSaveFav(e.target.checked)} /> Als Favorit speichern
-      </label>
-      {favs.length > 0 && (
-        <div className="flex flex-wrap gap-2 mt-2">
-          {favs.map((f) => (
-            <button key={f.id} onClick={() => addFav(f)} className="px-3 py-1.5 rounded-full text-sm border border-line">{f.label} · {f.kcal}</button>
-          ))}
-        </div>
+      {!isConfirmed && (
+        <>
+          <SectionTitle>Eintragen</SectionTitle>
+          <form onSubmit={addLog} className="flex gap-2">
+            <input className={inputClass} placeholder="Was?" value={label} onChange={(e) => setLabel(e.target.value)} />
+            <input className={`${inputClass} w-24`} placeholder="kcal" inputMode="numeric" value={kcal} onChange={(e) => setKcal(e.target.value.replace(/\D/g, ''))} />
+            <Button type="submit">+</Button>
+          </form>
+          <label className="flex items-center gap-2 text-sm text-muted mt-2">
+            <input type="checkbox" checked={saveFav} onChange={(e) => setSaveFav(e.target.checked)} /> Als Favorit speichern
+          </label>
+          {favs.length > 0 && (
+            <div className="flex flex-wrap gap-2 mt-2">
+              {favs.map((f) => (
+                <button key={f.id} onClick={() => addFav(f)} className="px-3 py-1.5 rounded-full text-sm border border-line">{f.label} · {f.kcal}</button>
+              ))}
+            </div>
+          )}
+        </>
       )}
       <div className="mt-3">
         {logs.map((l) => (
           <div key={l.id} className="flex justify-between items-center py-1.5 border-b border-line">
             <span>{l.label}</span>
             <span className="flex items-center gap-3 tabular">{l.kcal} kcal
-              <button onClick={() => removeLog(l.id)} className="text-muted" aria-label="Löschen">✕</button>
+              {!isConfirmed && <button onClick={() => removeLog(l.id)} className="text-muted" aria-label="Löschen">✕</button>}
             </span>
           </div>
         ))}
       </div>
+
+      {isConfirmed ? (
+        <div className="mt-3 flex items-center justify-between gap-3">
+          <p className="text-sm font-semibold">✓ Vollständig eingetragen</p>
+          <button className="text-sm text-muted underline" onClick={() => confirmDay(false)}>Wieder öffnen</button>
+        </div>
+      ) : logs.length > 0 ? (
+        <Button className="w-full mt-3" onClick={() => confirmDay(true)}>{DAYS[offset]} ist vollständig eingetragen</Button>
+      ) : (
+        <p className="text-xs text-muted mt-3">Mit mindestens einem Eintrag kannst du den Tag als vollständig bestätigen.</p>
+      )}
+      <ErrorText>{error}</ErrorText>
 
       <SectionTitle>Gewicht</SectionTitle>
       <Card>
@@ -161,7 +202,6 @@ export function Body() {
           ))}
         </div>
       </Card>
-      <ErrorText>{error}</ErrorText>
     </div>
   )
 }

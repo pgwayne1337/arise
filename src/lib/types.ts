@@ -70,7 +70,7 @@ export interface Order {
 export interface AppConfig {
   timezone: string; kcal_factor: number; time_factor: number; price_rounding_step: number; xp_exponent: number
   streak_tiers_json: { minDays: number; multiplier: number }[]; multiplier_cap: number; combo_unlock_level: number
-  daily_points: number; daily_xp: number; kcal_day_min: number; watch_active_kcal_factor: number; bmr_activity_factor: number
+  daily_points: number; daily_xp: number; kcal_target_min: number; watch_active_kcal_factor: number; bmr_activity_factor: number
 }
 
 export interface CalorieLog { id: string; user_id: string; date: string; label: string; kcal: number; source: string; order_id: string | null }
