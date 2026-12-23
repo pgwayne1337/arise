@@ -43,7 +43,9 @@ export function Home() {
   const monday = mondayOf(today)
   const yesterday = game.week.find((d) => d.date === addDays(today, -1))
   const adhoc = quests.filter((q) => q.is_custom)
-  const suggestions = quests.filter((q) => !q.is_custom && questMatchesTrack(q, mainTrack) && isQuestUnlocked(q, game.tracks, game.progress)).slice(0, 3)
+  const suggestions = quests.filter((q) => !q.is_custom && questMatchesTrack(q, mainTrack) && isQuestUnlocked(q, game.tracks, game.progress))
+    // Trainings des eigenen Bereichs vor Kombis (sort ist stabil, Dauer bleibt aufsteigend)
+    .sort((a, b) => Number(b.recommended_track_ids?.[0] === mainId) - Number(a.recommended_track_ids?.[0] === mainId)).slice(0, 3)
 
   async function doDaily(id: string) {
     setBusy(true)
