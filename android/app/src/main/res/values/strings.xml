@@ -4,4 +4,5 @@
     <string name="title_activity_main">Arise</string>
     <string name="package_name">app.arise.fitness</string>
     <string name="custom_url_scheme">app.arise.fitness</string>
+    <string name="privacy_policy_url">file:///android_asset/public/datenschutz.html</string>
 </resources>

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { useAuth } from './auth'
 import { todayLocal } from './date'
+import { syncScale } from './scale'
 import { supabase } from './supabase'
 import type { AppConfig, DailyQuest, DailyStatus, Order, ThemeAsset, Track, TrackProgress, TrackTier } from './types'
 
@@ -85,6 +86,11 @@ export function GameProvider({ children }: { children: ReactNode }) {
     document.addEventListener('visibilitychange', onVisible)
     return () => document.removeEventListener('visibilitychange', onVisible)
   }, [load])
+
+  // Waage auch ohne Besuch von "Vital" abgleichen, Prüfungen brauchen den aktuellen Schnitt. Fehler zeigt "Vital".
+  useEffect(() => {
+    if (profile) void syncScale(profile.id).catch(() => undefined)
+  }, [profile])
 
   // Bestellstatus live aktualisieren
   useEffect(() => {

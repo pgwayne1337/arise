@@ -89,7 +89,7 @@ export interface AppConfig {
 
 export interface CalorieLog { id: string; user_id: string; date: string; label: string; kcal: number; source: string; order_id: string | null }
 export interface CalorieFavorite { id: string; user_id: string; label: string; kcal: number }
-export interface HealthMetric { user_id: string; date: string; weight_kg: number | null; body_fat_pct: number | null; steps: number | null; active_kcal: number | null }
+export interface HealthMetric { user_id: string; date: string; weight_kg: number | null; body_fat_pct: number | null; steps: number | null; active_kcal: number | null; source: string }
 
 export interface Exercise {
   id: string; name: string; steps: string[]; mistake: string; easier: string | null

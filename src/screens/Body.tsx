@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { ScaleLink } from '../components/ScaleLink'
 import { Button, Card, ErrorText, ProgressBar, SectionTitle, inputClass } from '../components/ui'
 import { ageFromBirthDate, bmrMifflin, sevenDayAverage, weightTierTargets } from '../engine/body'
 import { useAuth } from '../lib/auth'
@@ -91,7 +92,7 @@ export function Body() {
 
   const isConfirmed = confirmed.includes(day)
   const eaten = logs.reduce((s, l) => s + l.kcal, 0)
-  const weightEntries = metrics.filter((m) => m.weight_kg != null).map((m) => ({ date: m.date, weight_kg: Number(m.weight_kg) }))
+  const weightEntries = metrics.filter((m) => m.weight_kg != null).map((m) => ({ date: m.date, weight_kg: Number(m.weight_kg), source: m.source }))
   const avg = sevenDayAverage(weightEntries, today)
   const currentWeight = avg ?? weightEntries[0]?.weight_kg ?? (profile?.start_weight_kg ? Number(profile.start_weight_kg) : null)
   const bmr =
@@ -196,9 +197,10 @@ export function Body() {
           <input className={inputClass} placeholder="Heutiges Gewicht (kg)" inputMode="decimal" value={weight} onChange={(e) => setWeight(e.target.value)} />
           <Button type="submit">Speichern</Button>
         </form>
+        {profile && <ScaleLink userId={profile.id} onSynced={load} />}
         <div className="mt-3 text-sm">
           {weightEntries.slice(0, 7).map((m) => (
-            <div key={m.date} className="flex justify-between text-muted"><span>{m.date}</span><span className="tabular">{m.weight_kg.toFixed(1)} kg</span></div>
+            <div key={m.date} className="flex justify-between text-muted"><span>{m.date}{m.source === 'scale' && ' · Waage'}</span><span className="tabular">{m.weight_kg.toFixed(1)} kg</span></div>
           ))}
         </div>
       </Card>
