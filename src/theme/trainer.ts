@@ -30,6 +30,7 @@ export const trainerEdition: ThemePack = {
     quests: 'Trainings',
     quest_start: 'Training starten',
     daily: 'Tägliche Feldforschung',
+    missions: 'Spezialforschung',
     streak: 'Serie',
     streak_freeze: 'Schutz-Item',
     tier: 'Orden',

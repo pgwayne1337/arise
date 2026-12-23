@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useAuth } from '../lib/auth'
 import { useGame } from '../lib/game'
+import { Missions } from '../components/Missions'
 import { SectionTitle } from '../components/ui'
 import { isQuestUnlocked, isTrackUnlocked, questMatchesTrack } from '../lib/selectors'
 import { supabase } from '../lib/supabase'
@@ -24,6 +25,7 @@ export function Quests() {
   const { t, trackName } = useTheme()
   const [quests, setQuests] = useState<Quest[]>([])
   const [filter, setFilter] = useState<string>(profile?.primary_track_id ? 'focus' : 'all')
+  const [view, setView] = useState<'quests' | 'missions'>('quests')
   const [duration, setDuration] = useState<number | null>(null)
 
   useEffect(() => {
@@ -40,6 +42,11 @@ export function Quests() {
   return (
     <div>
       <h1 className="font-display text-2xl font-black mb-3">{t('quests')}</h1>
+      <div className="flex gap-2 pb-3">
+        <Chip active={view === 'quests'} onClick={() => setView('quests')}>Sofort trainieren</Chip>
+        <Chip active={view === 'missions'} onClick={() => setView('missions')}>{t('missions')}</Chip>
+      </div>
+      {view === 'missions' ? <Missions showOffers /> : <>
       <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4">
         {profile?.primary_track_id && <Chip active={filter === 'focus'} onClick={() => setFilter('focus')}>Mein Fokus</Chip>}
         <Chip active={filter === 'all'} onClick={() => setFilter('all')}>Alle</Chip>
@@ -59,6 +66,7 @@ export function Quests() {
         </>
       )}
       {list.length === 0 && <p className="text-muted">Keine passenden {t('quests')}.</p>}
+      </>}
     </div>
   )
 }

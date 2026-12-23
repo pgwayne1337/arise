@@ -70,7 +70,7 @@ export interface Order {
 export interface AppConfig {
   timezone: string; kcal_factor: number; time_factor: number; price_rounding_step: number; xp_exponent: number
   streak_tiers_json: { minDays: number; multiplier: number }[]; multiplier_cap: number; combo_unlock_level: number
-  daily_points: number; daily_xp: number; watch_active_kcal_factor: number; bmr_activity_factor: number
+  daily_points: number; daily_xp: number; kcal_day_min: number; watch_active_kcal_factor: number; bmr_activity_factor: number
 }
 
 export interface CalorieLog { id: string; user_id: string; date: string; label: string; kcal: number; source: string; order_id: string | null }
@@ -82,3 +82,12 @@ export interface Exercise {
   image_urls: string[]; custom_image_url: string | null; video_url: string | null
 }
 export interface ThemeAsset { theme_id: string; asset_key: string; url: string; strength: number }
+
+export interface Mission {
+  id: string; category: 'kcal' | 'training'; kind: 'kcal_streak' | 'kcal_days' | 'training_count' | 'training_minutes'
+  /** {kcal} wird durch das Kalorienziel ersetzt */
+  title: string; description: string; target: number; window_days: number; base_points: number; total_xp: number; sort_order: number
+}
+export interface ActiveMission {
+  id: string; mission_id: string; progress: number; done: boolean; end_date: string; days_left: number; kcal_limit: number | null
+}

@@ -151,9 +151,44 @@ insert into daily_quests (id, kind, title, fallback, check_source, target_value,
   on conflict (id) do update set kind = excluded.kind, title = excluded.title, fallback = excluded.fallback, check_source = excluded.check_source,
     target_value = excluded.target_value, track_xp_splits_json = excluded.track_xp_splits_json;
 insert into daily_quests (id, kind, title, fallback, check_source, target_value, track_xp_splits_json)
-  values ('daily_goal_08', 'goal', 'Proteinziel oder 1 große Portion Gemüse gegessen', null, 'manual', null, '{"track_strength":20,"track_endurance":0,"track_weightloss":80}'::jsonb)
+  values ('daily_goal_08', 'goal', '5 Minuten dehnen', null, 'manual', null, '{"track_strength":20,"track_endurance":10,"track_weightloss":70}'::jsonb)
   on conflict (id) do update set kind = excluded.kind, title = excluded.title, fallback = excluded.fallback, check_source = excluded.check_source,
     target_value = excluded.target_value, track_xp_splits_json = excluded.track_xp_splits_json;
+insert into missions (id, category, kind, title, description, target, window_days, base_points, total_xp, track_xp_splits_json, sort_order)
+  values ('kcal_streak_3', 'kcal', 'kcal_streak', '3 Tage in Folge unter {kcal} kcal', 'Der Einstieg. Alles eintragen und unter der Grenze bleiben.', 3, 7, 75, 120, '{"track_strength":0,"track_endurance":0,"track_weightloss":100}'::jsonb, 1)
+  on conflict (id) do update set category = excluded.category, kind = excluded.kind, title = excluded.title, description = excluded.description,
+    target = excluded.target, window_days = excluded.window_days, base_points = excluded.base_points, total_xp = excluded.total_xp,
+    track_xp_splits_json = excluded.track_xp_splits_json, sort_order = excluded.sort_order;
+insert into missions (id, category, kind, title, description, target, window_days, base_points, total_xp, track_xp_splits_json, sort_order)
+  values ('kcal_streak_5', 'kcal', 'kcal_streak', '5 Tage in Folge unter {kcal} kcal', 'Eine ganze Arbeitswoche durchhalten.', 5, 10, 140, 220, '{"track_strength":0,"track_endurance":0,"track_weightloss":100}'::jsonb, 2)
+  on conflict (id) do update set category = excluded.category, kind = excluded.kind, title = excluded.title, description = excluded.description,
+    target = excluded.target, window_days = excluded.window_days, base_points = excluded.base_points, total_xp = excluded.total_xp,
+    track_xp_splits_json = excluded.track_xp_splits_json, sort_order = excluded.sort_order;
+insert into missions (id, category, kind, title, description, target, window_days, base_points, total_xp, track_xp_splits_json, sort_order)
+  values ('kcal_streak_7', 'kcal', 'kcal_streak', '7 Tage in Folge unter {kcal} kcal', 'Eine komplette Woche inklusive Wochenende.', 7, 14, 220, 340, '{"track_strength":0,"track_endurance":0,"track_weightloss":100}'::jsonb, 3)
+  on conflict (id) do update set category = excluded.category, kind = excluded.kind, title = excluded.title, description = excluded.description,
+    target = excluded.target, window_days = excluded.window_days, base_points = excluded.base_points, total_xp = excluded.total_xp,
+    track_xp_splits_json = excluded.track_xp_splits_json, sort_order = excluded.sort_order;
+insert into missions (id, category, kind, title, description, target, window_days, base_points, total_xp, track_xp_splits_json, sort_order)
+  values ('kcal_days_10', 'kcal', 'kcal_days', '10 von 14 Tagen unter {kcal} kcal', 'Ausrutscher sind erlaubt. Es zählt, was nach zwei Wochen übrig ist.', 10, 14, 300, 450, '{"track_strength":0,"track_endurance":0,"track_weightloss":100}'::jsonb, 4)
+  on conflict (id) do update set category = excluded.category, kind = excluded.kind, title = excluded.title, description = excluded.description,
+    target = excluded.target, window_days = excluded.window_days, base_points = excluded.base_points, total_xp = excluded.total_xp,
+    track_xp_splits_json = excluded.track_xp_splits_json, sort_order = excluded.sort_order;
+insert into missions (id, category, kind, title, description, target, window_days, base_points, total_xp, track_xp_splits_json, sort_order)
+  values ('training_3', 'training', 'training_count', '3 Trainings in 7 Tagen', 'Egal welche und wie lang.', 3, 7, 60, 100, '{"track_strength":34,"track_endurance":33,"track_weightloss":33}'::jsonb, 5)
+  on conflict (id) do update set category = excluded.category, kind = excluded.kind, title = excluded.title, description = excluded.description,
+    target = excluded.target, window_days = excluded.window_days, base_points = excluded.base_points, total_xp = excluded.total_xp,
+    track_xp_splits_json = excluded.track_xp_splits_json, sort_order = excluded.sort_order;
+insert into missions (id, category, kind, title, description, target, window_days, base_points, total_xp, track_xp_splits_json, sort_order)
+  values ('training_90', 'training', 'training_minutes', '90 Trainingsminuten in 7 Tagen', 'Frei aufteilbar, zum Beispiel 3 × 30 Minuten.', 90, 7, 100, 160, '{"track_strength":34,"track_endurance":33,"track_weightloss":33}'::jsonb, 6)
+  on conflict (id) do update set category = excluded.category, kind = excluded.kind, title = excluded.title, description = excluded.description,
+    target = excluded.target, window_days = excluded.window_days, base_points = excluded.base_points, total_xp = excluded.total_xp,
+    track_xp_splits_json = excluded.track_xp_splits_json, sort_order = excluded.sort_order;
+insert into missions (id, category, kind, title, description, target, window_days, base_points, total_xp, track_xp_splits_json, sort_order)
+  values ('training_150', 'training', 'training_minutes', '150 Trainingsminuten in 7 Tagen', 'Das Wochenziel der Weltgesundheitsorganisation.', 150, 7, 180, 280, '{"track_strength":34,"track_endurance":33,"track_weightloss":33}'::jsonb, 7)
+  on conflict (id) do update set category = excluded.category, kind = excluded.kind, title = excluded.title, description = excluded.description,
+    target = excluded.target, window_days = excluded.window_days, base_points = excluded.base_points, total_xp = excluded.total_xp,
+    track_xp_splits_json = excluded.track_xp_splits_json, sort_order = excluded.sort_order;
 insert into exercises (id, name, steps, mistake, easier, image_urls, video_url) values ('sit_to_stand', 'Aufstehen vom Stuhl', array['Stabiler Stuhl an der Wand, vorn auf die Kante setzen, Füße hüftbreit.','Oberkörper leicht nach vorn neigen und über die ganze Fußsohle aufstehen.','Knie zeigen in Richtung Zehen. Langsam und kontrolliert wieder hinsetzen.']::text[], 'Knie fallen nach innen oder du plumpst auf den Stuhl.', 'Kissen auf den Stuhl legen oder mit den Händen abstützen.', array[]::text[], 'https://www.youtube.com/watch?v=EOtFvoJ9iFM')
   on conflict (id) do update set name = excluded.name, steps = excluded.steps, mistake = excluded.mistake, easier = excluded.easier, image_urls = excluded.image_urls,
     video_url = coalesce(exercises.video_url, excluded.video_url), updated_at = now();

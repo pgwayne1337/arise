@@ -298,7 +298,22 @@ export const DAILIES: DailyDef[] = [
   { id: 'daily_goal_05', kind: 'goal', title: 'Kalorienziel eingehalten', check: 'deficit', split: [0, 0, 100] },
   { id: 'daily_goal_06', kind: 'goal', title: '2 Liter Wasser getrunken', check: 'manual', split: [0, 0, 100] },
   { id: 'daily_goal_07', kind: 'goal', title: '30 aktive Bewegungsminuten', check: 'active_minutes', target: 30, split: [10, 55, 35] },
-  { id: 'daily_goal_08', kind: 'goal', title: 'Proteinziel oder 1 große Portion Gemüse gegessen', check: 'manual', split: [20, 0, 80] },
+  { id: 'daily_goal_08', kind: 'goal', title: '5 Minuten dehnen', check: 'manual', split: [20, 10, 70] },
+]
+
+/** Aufträge: annehmen und im Zeitraum erfüllen. {kcal} = Kalorienziel, das der GM einträgt. */
+export interface MissionDef {
+  id: string; category: 'kcal' | 'training'; kind: 'kcal_streak' | 'kcal_days' | 'training_count' | 'training_minutes'
+  title: string; description: string; target: number; days: number; points: number; xp: number; split: Split
+}
+export const MISSIONS: MissionDef[] = [
+  { id: 'kcal_streak_3', category: 'kcal', kind: 'kcal_streak', title: '3 Tage in Folge unter {kcal} kcal', description: 'Der Einstieg. Alles eintragen und unter der Grenze bleiben.', target: 3, days: 7, points: 75, xp: 120, split: [0, 0, 100] },
+  { id: 'kcal_streak_5', category: 'kcal', kind: 'kcal_streak', title: '5 Tage in Folge unter {kcal} kcal', description: 'Eine ganze Arbeitswoche durchhalten.', target: 5, days: 10, points: 140, xp: 220, split: [0, 0, 100] },
+  { id: 'kcal_streak_7', category: 'kcal', kind: 'kcal_streak', title: '7 Tage in Folge unter {kcal} kcal', description: 'Eine komplette Woche inklusive Wochenende.', target: 7, days: 14, points: 220, xp: 340, split: [0, 0, 100] },
+  { id: 'kcal_days_10', category: 'kcal', kind: 'kcal_days', title: '10 von 14 Tagen unter {kcal} kcal', description: 'Ausrutscher sind erlaubt. Es zählt, was nach zwei Wochen übrig ist.', target: 10, days: 14, points: 300, xp: 450, split: [0, 0, 100] },
+  { id: 'training_3', category: 'training', kind: 'training_count', title: '3 Trainings in 7 Tagen', description: 'Egal welche und wie lang.', target: 3, days: 7, points: 60, xp: 100, split: [34, 33, 33] },
+  { id: 'training_90', category: 'training', kind: 'training_minutes', title: '90 Trainingsminuten in 7 Tagen', description: 'Frei aufteilbar, zum Beispiel 3 × 30 Minuten.', target: 90, days: 7, points: 100, xp: 160, split: [34, 33, 33] },
+  { id: 'training_150', category: 'training', kind: 'training_minutes', title: '150 Trainingsminuten in 7 Tagen', description: 'Das Wochenziel der Weltgesundheitsorganisation.', target: 150, days: 7, points: 180, xp: 280, split: [34, 33, 33] },
 ]
 
 // element = Angriffselement (bestimmt fangbare Pokémon), partnerDex = Startpartner im Team-Slot

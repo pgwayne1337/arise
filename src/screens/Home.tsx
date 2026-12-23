@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { Missions } from '../components/Missions'
 import { RewardModal, type Reward } from '../components/RewardModal'
 import { Button, Card, ErrorText, Modal, ProgressBar, SectionTitle, TrackAvatar } from '../components/ui'
 import { streakMultiplier } from '../engine/streak'
@@ -163,6 +164,8 @@ export function Home() {
         </div>
       )}
       <ErrorText>{error}</ErrorText>
+
+      <Missions />
 
       {yesterday?.state === 'missed' && game.today?.state !== 'done' && (
         <Card className="mt-3">

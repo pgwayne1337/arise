@@ -1,6 +1,6 @@
 // Erzeugt supabase/seed.sql aus content/catalog.ts. Idempotent (upsert), überschreibt keine Shop-Änderungen.
 import { readFileSync, writeFileSync } from 'node:fs'
-import { DAILIES, QUESTS, QUEST_REWARD, SHOP, TIERS, TRACKS, splitJson } from '../content/catalog.ts'
+import { DAILIES, MISSIONS, QUESTS, QUEST_REWARD, SHOP, TIERS, TRACKS, splitJson } from '../content/catalog.ts'
 import { EXERCISES } from '../content/exercises.ts'
 
 interface Species { dex: number; [k: string]: unknown }
@@ -24,6 +24,7 @@ for (const quest of QUESTS) {
   if (!QUEST_REWARD[quest.duration]) errors.push(`${quest.id}: keine Belohnung für ${quest.duration} Min.`)
   if (quest.split.reduce((a, b) => a + b, 0) !== 100) errors.push(`${quest.id}: Split ≠ 100`)
 }
+for (const m of MISSIONS) if (m.split.reduce((a, b) => a + b, 0) !== 100) errors.push(`${m.id}: Split ≠ 100`)
 for (const d of DAILIES) if (d.split.reduce((a, b) => a + b, 0) !== 100) errors.push(`${d.id}: Split ≠ 100`)
 // Segment-Bezeichnung -> Übungs-IDs
 const byLabel = new Map<string, string[]>()
@@ -68,6 +69,13 @@ for (const d of DAILIES) {
   on conflict (id) do update set kind = excluded.kind, title = excluded.title, fallback = excluded.fallback, check_source = excluded.check_source,
     target_value = excluded.target_value, track_xp_splits_json = excluded.track_xp_splits_json;`)
 }
+MISSIONS.forEach((m, i) => {
+  out.push(`insert into missions (id, category, kind, title, description, target, window_days, base_points, total_xp, track_xp_splits_json, sort_order)
+  values (${q(m.id)}, ${q(m.category)}, ${q(m.kind)}, ${q(m.title)}, ${q(m.description)}, ${m.target}, ${m.days}, ${m.points}, ${m.xp}, ${q(splitJson(m.split))}, ${i + 1})
+  on conflict (id) do update set category = excluded.category, kind = excluded.kind, title = excluded.title, description = excluded.description,
+    target = excluded.target, window_days = excluded.window_days, base_points = excluded.base_points, total_xp = excluded.total_xp,
+    track_xp_splits_json = excluded.track_xp_splits_json, sort_order = excluded.sort_order;`)
+})
 for (const ex of EXERCISES) {
   out.push(`insert into exercises (id, name, steps, mistake, easier, image_urls, video_url) values (${q(ex.id)}, ${q(ex.name)}, ${q(ex.steps)}, ${q(ex.mistake)}, ${q(ex.easier ?? null)}, ${q(ex.images ?? [])}, ${q(ex.video ?? null)})
   on conflict (id) do update set name = excluded.name, steps = excluded.steps, mistake = excluded.mistake, easier = excluded.easier, image_urls = excluded.image_urls,
@@ -103,4 +111,4 @@ out.push('end if; end $$;')
 out.push('commit;', '')
 
 writeFileSync(new URL('../supabase/seed.sql', import.meta.url), out.join('\n'))
-console.log(`seed.sql: ${EXERCISES.length} Übungen, ${QUESTS.length} Quests, ${DAILIES.length} Dailies, ${TIERS.length} Ränge, ${POKEMON.length} Pokémon`)
+console.log(`seed.sql: ${EXERCISES.length} Übungen, ${QUESTS.length} Quests, ${DAILIES.length} Dailies, ${MISSIONS.length} Aufträge, ${TIERS.length} Ränge, ${POKEMON.length} Pokémon`)

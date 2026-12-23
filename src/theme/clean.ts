@@ -11,7 +11,7 @@ export const cleanSport: ThemePack = {
   dict: {
     tab_home: 'Heute', tab_quests: 'Einheiten', tab_progress: 'Ziele', tab_shop: 'Prämien', tab_body: 'Körper',
     profile_title: 'Trainingsprofil', currency: 'Punkte', currency_short: 'P', quest: 'Einheit', quests: 'Einheiten',
-    quest_start: 'Einheit starten', daily: 'Tägliches Mindestziel', streak: 'Serie', streak_freeze: 'Ruhetags-Joker',
+    quest_start: 'Einheit starten', daily: 'Tägliches Mindestziel', missions: 'Wochenziele', streak: 'Serie', streak_freeze: 'Ruhetags-Joker',
     tier: 'Stufe', boss_gate: 'Meilenstein-Test', boss_gate_pass: 'Meilenstein bestanden', shop: 'Prämien-Shop',
     inventory: 'Ausrüstung & Items', game_master: 'Coach', achievement: 'Abzeichen', hidden_track: '???',
     unlock_reveal: 'Neues Hybrid-Ziel freigeschaltet', level_up: 'Level-Up',
