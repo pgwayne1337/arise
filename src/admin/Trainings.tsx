@@ -112,7 +112,7 @@ export function TrainingAdmin() {
       <p className="text-xs text-muted">{q.description}</p>
       <p className="text-xs text-muted">{q.est_duration_min} Min. · {INTENSITY[q.intensity_tier ?? ''] ?? 'mittel'} · {q.base_points} Punkte</p>
       {feedbackText(q) && <p className="text-xs font-semibold text-primary mt-1">{feedbackText(q)}</p>}
-      {q.needs_check && <p className="text-xs font-semibold mt-1">Inhalt nach Titel unklar, bitte genau ansehen.</p>}
+      {q.needs_check && q.approval === 'open' && <p className="text-xs font-semibold mt-1">Inhalt nach Titel unklar, bitte genau ansehen.</p>}
       {gaps(q).map((g) => <p key={g} className="text-xs mt-1">{g}</p>)}
       <div className="flex flex-wrap items-center gap-2 mt-2">
         <button onClick={() => preview(q)} className="text-sm text-primary font-semibold mr-auto py-1.5">Vorschau</button>

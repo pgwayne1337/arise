@@ -38,7 +38,7 @@ export const VIDEO_QUESTS: QuestDef[] = [
   strength('push_25', 25, '9DQ2W3F1FuQ', 'Push Day mit Kurzhanteln', 'Brust, Schultern, Trizeps. Video von Sascha Huber.', hard),
   strength('pull_25', 25, 'DUoBNd9yG4Q', 'Pull Day mit Kurzhanteln', 'Rücken und Bizeps. Video von Sascha Huber.', hard),
   strength('start_30', 30, 'd_gSS6TiKfk', 'Einfacher Start: Ganzkörper', 'Kräftigung für Anfänger, ohne Geräte. Video von Gabi Fastner.', { ...mid, review: true }),
-  strength('einsteiger_25', 25, 'N9vFBXtldP8', 'Einsteiger-Workout: Ganzkörper', 'Kraft und Fitness, ohne Geräte. Video von Gabi Fastner.', { ...mid, review: true }),
+  strength('einsteiger_25', 30, 'N9vFBXtldP8', 'Einsteiger-Workout: Ganzkörper', 'Ganzkörper auf der Matte, im Stehen, Sitzen und Liegen, ohne Geräte. Video von Gabi Fastner.', mid),
   strength('anfaenger_25', 25, 'wD4cehJp2A4', 'Ganzkörper für Anfänger', 'Ohne Geräte, etwas intensiver. Video von Sascha Huber.', { minTier: 'D', intensity_tier: 'high', effort: 1.1, review: true }),
 
   // Ausdauer

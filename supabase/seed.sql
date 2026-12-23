@@ -794,8 +794,8 @@ insert into quests (id, title, description, est_duration_min, segments_json, tra
     movement_patterns = excluded.movement_patterns, recommended_track_ids = excluded.recommended_track_ids, video_id = excluded.video_id, needs_check = excluded.needs_check;
 insert into quests (id, title, description, est_duration_min, segments_json, track_xp_splits_json, total_xp, base_points, min_tier_code,
     weekly_category, intensity_tier, movement_patterns, recommended_track_ids, video_id, needs_check)
-  values ('vid_einsteiger_25', 'Einsteiger-Workout: Ganzkörper', 'Kraft und Fitness, ohne Geräte. Video von Gabi Fastner.', 25, '[{"label":"Videotraining","seconds":1500,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 205, 130, 'E',
-    'strength', 'moderate', array[]::text[], array['track_strength']::text[], 'N9vFBXtldP8', true)
+  values ('vid_einsteiger_25', 'Einsteiger-Workout: Ganzkörper', 'Ganzkörper auf der Matte, im Stehen, Sitzen und Liegen, ohne Geräte. Video von Gabi Fastner.', 30, '[{"label":"Videotraining","seconds":1800,"kind":"work"}]'::jsonb, '{"track_strength":75,"track_endurance":10,"track_weightloss":15}'::jsonb, 255, 165, 'E',
+    'strength', 'moderate', array[]::text[], array['track_strength']::text[], 'N9vFBXtldP8', false)
   on conflict (id) do update set title = excluded.title, description = excluded.description, est_duration_min = excluded.est_duration_min,
     segments_json = excluded.segments_json, track_xp_splits_json = excluded.track_xp_splits_json, total_xp = excluded.total_xp,
     base_points = excluded.base_points, min_tier_code = coalesce(quests.rank_override, excluded.min_tier_code), weekly_category = excluded.weekly_category, intensity_tier = excluded.intensity_tier,
