@@ -1,41 +1,18 @@
 name: Android APK
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
-
 jobs:
-  apk:
+  abholen:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-      - run: npm ci
-      - name: Web-App bauen
-        env:
-          VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
-        run: npm run build
-      - run: npx cap sync android
-      - name: APK bauen
-        working-directory: android
-        run: ./gradlew assembleDebug --no-daemon
-      - name: Rechte und Signatur anzeigen
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          APK=android/app/build/outputs/apk/debug/app-debug.apk
-          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BT/aapt2" dump permissions "$APK"
-          "$BT/aapt2" dump xmltree "$APK" --file AndroidManifest.xml | grep -iE 'health|PERMISSION_USAGE' || true
-          "$BT/apksigner" verify --print-certs "$APK" | grep SHA-256
-      - uses: actions/upload-artifact@v4
-        with:
-          name: arise-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 30
+          gh run download 51425299428 -n arise-apk -D out
+          sha256sum out/app-debug.apk
+          mv out/app-debug.apk out/arise.apk
+          gh release create apk-entwurf out/arise.apk --draft --title "APK (Entwurf, nicht öffentlich)" --notes "Nur zum Abholen"
